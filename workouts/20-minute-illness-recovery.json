@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "20-minute-illness-recovery",
+  "name": "20-Minute Illness Recovery",
+  "description": "20 minutes, seated throughout: a 5-minute easy warm-up in HR zone 1, followed by 15 minutes in HR zone 2. Heart-rate targets use the rider profile zones.",
+  "tags": [
+    "Heart Rate Zone",
+    "Low Impact"
+  ],
+  "steps": [
+    {
+      "label": "Easy warm-up · HR Zone 1",
+      "kind": "warmup",
+      "durationSeconds": 300,
+      "posture": "seated",
+      "heartRateZone": 1,
+      "primaryTargets": ["heartRate"]
+    },
+    {
+      "label": "HR Zone 2",
+      "kind": "work",
+      "durationSeconds": 900,
+      "posture": "seated",
+      "heartRateZone": 2,
+      "primaryTargets": ["heartRate"]
+    }
+  ]
+}
