@@ -6,8 +6,11 @@ struct Frame {
     let sequence: UInt8
     let status: UInt8
     let payload: [UInt8]
-    var bytes: [UInt8] { [1, type, sequence, status, UInt8(payload.count >> 8), UInt8(payload.count & 255)] + payload }
+    var bytes: [UInt8] {
+        [1, type, sequence, status, UInt8(payload.count >> 8), UInt8(payload.count & 255)] + payload
+    }
 }
+// TCP packets need not align with DirCon frames. Retain incomplete data until the next read.
 struct DirConFramer {
     var buffer: [UInt8] = []
     mutating func append(_ bytes: [UInt8]) throws -> [Frame] {
@@ -18,14 +21,20 @@ struct DirConFramer {
             let count = Int(buffer[4]) * 256 + Int(buffer[5])
             guard count <= 8192 else { throw WireError.malformed }
             guard buffer.count >= count + 6 else { break }
-            frames.append(Frame(type: buffer[1], sequence: buffer[2], status: buffer[3], payload: Array(buffer[6..<(6 + count)])))
+            frames.append(
+                Frame(
+                    type: buffer[1], sequence: buffer[2], status: buffer[3],
+                    payload: Array(buffer[6..<(6 + count)])))
             buffer.removeFirst(6 + count)
         }
         return frames
     }
 }
 func bluetoothUUID(_ short: UInt16) -> [UInt8] {
-    [0, 0, UInt8(short >> 8), UInt8(short & 255), 0, 0, 0x10, 0, 0x80, 0, 0, 0x80, 0x5f, 0x9b, 0x34, 0xfb]
+    [
+        0, 0, UInt8(short >> 8), UInt8(short & 255), 0, 0, 0x10, 0, 0x80, 0, 0, 0x80, 0x5f, 0x9b,
+        0x34, 0xfb,
+    ]
 }
 struct Cursor {
     let bytes: [UInt8]
@@ -68,7 +77,8 @@ func decodeMetrics(characteristic: [UInt8], bytes: [UInt8]) throws -> [String: R
         if flags & 128 != 0 { _ = try c.unsigned(2) }
         if flags & 256 != 0 {
             result["Energy"] = reading(Double(try c.unsigned(2)), "kcal")
-            _ = try c.unsigned(2); _ = try c.unsigned(1)
+            _ = try c.unsigned(2)
+            _ = try c.unsigned(1)
         }
         if flags & 512 != 0 { result["Heart rate"] = reading(Double(try c.unsigned(1)), "bpm") }
         if flags & 1024 != 0 { _ = try c.unsigned(1) }

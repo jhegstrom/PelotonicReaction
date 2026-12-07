@@ -1,96 +1,341 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#11171c"><title>PelotonicReaction · Workout player</title><link rel="stylesheet" href="/style.css"></head>
-<body>
-<header class="topbar"><a class="brand" href="/" aria-label="PelotonicReaction home"><span class="brand-mark">P<span>R</span></span><span>PELOTONIC<span class="light">REACTION</span></span></a><span class="local-label"><i></i> YOUR RIDE. YOUR RHYTHM.</span><button id="fullscreen" class="quiet">Fullscreen ↗</button></header>
-<main>
-  <section id="library" aria-labelledby="library-title">
-    <div class="library-heading"><div><p class="eyebrow">THE WORKOUT ROOM</p><h1 id="library-title">Pick your next ride.</h1><p class="subtle">A clear plan. A big clock. One block at a time.</p></div><button id="rider-profile-open" class="quiet">Rider · Profile</button><button id="import-open" class="outline" title="Import workout JSON or a FIT route recording">＋ Import workout</button><input id="import-file" type="file" accept=".json,application/json,.fit,application/vnd.ant.fit" hidden></div>
-    <div id="notice" role="status"></div>
-    <section class="program-filters" aria-labelledby="filter-heading">
-      <div class="filter-heading"><h2 id="filter-heading">Find a Program</h2><label class="match-mode" for="tag-match">Match <select id="tag-match"><option value="any">any selected tag</option><option value="all">all selected tags</option></select></label><button id="clear-tags" class="quiet" disabled>Clear filters</button></div>
-      <h3 class="tag-section-title">Admin tags <small>Managed at deployment · read-only</small></h3>
-      <div id="admin-tag-filters" class="tag-filters" role="group" aria-label="Admin tag filters"></div>
-      <div class="filter-heading"><h3 class="tag-section-title">My tags</h3><button id="manage-user-tags" class="outline">Manage my tags</button></div>
-      <div id="user-tag-filters" class="tag-filters" role="group" aria-label="User tag filters"></div>
-      <p id="profile-storage-status" class="subtle" role="status"></p>
-      <p id="filter-status" class="filter-status" role="status" aria-live="polite"></p>
-    </section>
-    <div id="workout-cards" class="cards"><p>Loading workouts…</p></div>
-    <section class="ride-history" aria-labelledby="recorded-title"><h2 id="recorded-title">Recorded rides</h2><p id="ride-history-message" role="status"></p><div id="recorded-rides"></div></section>
-    <p class="library-note">Use Edit my tags on a Program to add or remove your labels. Admin tags are part of the deployed Program catalog.</p>
-  </section>
-  <section id="player" hidden aria-label="Workout player">
-    <div id="ride-recording-result" class="ride-recording-result" hidden></div>
-    <div class="ride-heading"><button id="back" class="quiet">← Workouts</button><h1 id="ride-name"></h1></div>
-    <div class="bike-connection"><span id="timer-bike-status" role="status">Bike not connected</span><button id="bike-connect-now" class="outline">Connect now</button><span class="bike-browser-address">Bike browser: <span id="bike-browser-url">Loading address…</span></span></div>
-    <aside id="screen-reminder" class="screen-reminder" role="alert" hidden>
-      <div><strong>Keep your bike screen awake</strong><p>Tap “I’m here” or scroll the screen to help prevent the bike’s 30-minute inactivity timeout.</p></div>
-      <button type="button" class="outline">I’m here</button>
-    </aside>
-    <div class="player-grid">
-      <div class="stage" id="stage">
-        <div class="stage-top"><span id="phase" class="phase">READY</span><span id="step-count"></span></div>
-        <h2 id="interval-label"></h2><p id="current-cue" class="coaching-cue"></p>
-        <div id="countdown" class="countdown" aria-label="Time remaining in block">0:00</div>
-        <div id="current-posture" class="posture-cue" hidden></div>
-        <p id="segment-instructions" class="segment-instructions"></p>
-        <p id="distance-progress" class="distance-progress" hidden></p><p id="clock-caption" class="clock-caption">BLOCK REMAINING</p>
-        <div class="metrics"><div><span class="metric-title">TARGET CADENCE <small>RPM</small></span><strong id="cadence">—</strong></div><div><span class="metric-title">TARGET RESISTANCE</span><strong id="resistance">—</strong></div><div><span class="metric-title">TARGET POWER <small>W</small></span><strong id="watts">—</strong></div></div>
-        <div class="block-track"><div id="block-progress"></div></div>
-      </div>
-      <div class="next-panel stage upcoming" aria-label="Next block">
-        <div class="stage-top"><span class="phase">UP NEXT</span></div>
-        <h2 id="next-name"></h2><p id="next-cue" class="coaching-cue"></p>
-        <div id="next-duration" class="countdown" aria-label="Next block duration"></div>
-        <div id="next-posture" class="posture-cue" hidden></div><p id="next-instructions" class="segment-instructions"></p><p class="clock-caption">BLOCK DURATION</p>
-        <div id="next-targets" class="metrics"></div>
-      </div>
-      <div class="ride-controls">
-        <div class="transport"><button id="previous" class="outline" aria-label="Previous block">← Previous</button><button id="toggle" class="primary">Start workout ▶</button><button id="next" class="outline" aria-label="Next block">Next →</button></div>
-        <div class="options"><label><input id="sound" type="checkbox" checked> Sound cues</label><label><input id="voice" type="checkbox"> Spoken cues</label><button id="restart" class="quiet">Restart</button></div>
-      </div>
-      <aside class="ride-side"><p id="ride-description" class="subtle"></p><p class="keyboard-hint">Space: start / pause<br>← →: change block · F: fullscreen</p><p id="sleep-status" class="subtle"></p></aside>
-    </div>
-    <section class="telemetry-panel" aria-label="Live bike data and workout totals">
-      <div class="telemetry-heading"><h2>Ride data</h2><span id="bike-status">Bike connects at ride start</span></div>
-      <div id="ride-metrics" class="ride-metrics"></div>
-      <p class="metrics-note">Workout averages and totals exclude pauses and the preparation countdown.</p>
-    </section>
-    <section class="route-panel" aria-label="Program blocks"><div class="schedule-heading"><h2 id="route-heading">The route ahead</h2><div class="route-stats"><div><span>ELAPSED</span><strong id="elapsed">0:00</strong></div><div><span>REMAINING</span><strong id="ride-remaining">0:00</strong></div><div><span>PROGRAM TIME</span><strong id="total-label"></strong></div><div><span>BLOCKS</span><strong id="route-block-count"></strong></div></div></div><div class="session-track"><div id="session-progress"></div></div><div id="terrain-view" class="terrain-view" hidden></div><button id="route-table-toggle" class="quiet" hidden>Show workout blocks</button><div id="timeline" class="timeline" aria-label="Workout profile"></div>
-    <div id="schedule" class="schedule" aria-label="Workout blocks"></div></section>
-    <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
-  </section>
-</main>
-<p id="profile-status" class="profile-storage-status" role="status"></p>
-<dialog id="rider-profile-dialog" aria-labelledby="profile-title">
-<h2 id="profile-title">Rider profile</h2>
-<section class="strava-profile" aria-label="Strava connection"><p id="strava-status" role="status">Checking Strava connection…</p><div class="dialog-actions"><button id="strava-connect" type="button" class="outline">Connect with Strava</button><button id="strava-refresh" type="button" class="outline">Refresh from Strava</button><button id="strava-disconnect" type="button" class="quiet">Disconnect</button></div><p id="strava-details" class="subtle"></p><p id="strava-help" class="subtle"></p></section>
-<form id="profile-form">
-<div class="profile-fields"><label>Name <input id="profile-name" required maxlength="80"></label><label>Age <input id="profile-age" required type="number" min="1" max="120"></label><label>FTP <input id="profile-ftp" type="number" min="20" max="1500" step="1" placeholder="Not set"> W</label><label>Power smoothing <input id="profile-power-average" type="number" min="0" max="300" step="1" required> seconds (0 = off)</label><label>Measurement units <select id="profile-speed-units"><option value="km/h">Metric · km, m, km/h</option><option value="mph">US customary · mi, ft, mph</option></select></label><label>Maximum HR <input id="profile-max" required type="number" min="60" max="240"> BPM</label></div>
-<button id="profile-recalculate" type="button" class="outline">Recalculate from 220 − age</button><p id="profile-method" class="subtle"></p>
-<div class="profile-zone-grid"><table class="profile-zone-table"><thead><tr><th scope="col">Heart-rate zone</th><th scope="col">Range</th></tr></thead><tbody id="profile-zones"></tbody></table>
+  <head
+    ><meta charset="utf-8" /><meta
+      name="viewport"
+      content="width=device-width, initial-scale=1" /><meta
+      name="theme-color"
+      content="#11171c" /><title>PelotonicReaction · Workout player</title
+    ><link rel="stylesheet" href="/style.css"
+  /></head>
+  <body>
+    <header class="topbar"
+      ><a class="brand" href="/" aria-label="PelotonicReaction home"
+        ><span class="brand-mark">P<span>R</span></span
+        ><span>PELOTONIC<span class="light">REACTION</span></span></a
+      ><span class="local-label"><i></i> YOUR RIDE. YOUR RHYTHM.</span
+      ><button id="fullscreen" class="quiet">Fullscreen ↗</button></header
+    >
+    <main>
+      <section id="library" aria-labelledby="library-title">
+        <div class="library-heading"
+          ><div
+            ><p class="eyebrow">THE WORKOUT ROOM</p><h1 id="library-title">Pick your next ride.</h1
+            ><p class="subtle">A clear plan. A big clock. One block at a time.</p></div
+          ><button id="rider-profile-open" class="quiet">Rider · Profile</button
+          ><button
+            id="import-open"
+            class="outline"
+            title="Import workout JSON or a FIT route recording"
+            >＋ Import workout</button
+          ><input
+            id="import-file"
+            type="file"
+            accept=".json,application/json,.fit,application/vnd.ant.fit"
+            hidden
+        /></div>
+        <div id="notice" role="status"></div>
+        <section class="program-filters" aria-labelledby="filter-heading">
+          <div class="filter-heading"
+            ><h2 id="filter-heading">Find a Program</h2
+            ><label class="match-mode" for="tag-match"
+              >Match
+              <select id="tag-match"
+                ><option value="any">any selected tag</option
+                ><option value="all">all selected tags</option></select
+              ></label
+            ><button id="clear-tags" class="quiet" disabled>Clear filters</button></div
+          >
+          <h3 class="tag-section-title"
+            >Admin tags <small>Managed at deployment · read-only</small></h3
+          >
+          <div
+            id="admin-tag-filters"
+            class="tag-filters"
+            role="group"
+            aria-label="Admin tag filters"
+          ></div>
+          <div class="filter-heading"
+            ><h3 class="tag-section-title">My tags</h3
+            ><button id="manage-user-tags" class="outline">Manage my tags</button></div
+          >
+          <div
+            id="user-tag-filters"
+            class="tag-filters"
+            role="group"
+            aria-label="User tag filters"
+          ></div>
+          <p id="profile-storage-status" class="subtle" role="status"></p>
+          <p id="filter-status" class="filter-status" role="status" aria-live="polite"></p>
+        </section>
+        <div id="workout-cards" class="cards"><p>Loading workouts…</p></div>
+        <section class="ride-history" aria-labelledby="recorded-title"
+          ><h2 id="recorded-title">Recorded rides</h2><p id="ride-history-message" role="status"></p
+          ><div id="recorded-rides"></div
+        ></section>
+        <p class="library-note"
+          >Use Edit my tags on a Program to add or remove your labels. Admin tags are part of the
+          deployed Program catalog.</p
+        >
+      </section>
+      <!-- Player IDs are stable hooks for app.js and the bike telemetry panel. -->
+      <section id="player" hidden aria-label="Workout player">
+        <div id="ride-recording-result" class="ride-recording-result" hidden></div>
+        <div class="ride-heading"
+          ><button id="back" class="quiet">← Workouts</button><h1 id="ride-name"></h1
+        ></div>
+        <div class="bike-connection"
+          ><span id="timer-bike-status" role="status">Bike not connected</span
+          ><button id="bike-connect-now" class="outline">Connect now</button
+          ><span class="bike-browser-address"
+            >Bike browser: <span id="bike-browser-url">Loading address…</span></span
+          ></div
+        >
+        <aside id="screen-reminder" class="screen-reminder" role="alert" hidden>
+          <div
+            ><strong>Keep your bike screen awake</strong
+            ><p
+              >Tap “I’m here” or scroll the screen to help prevent the bike’s 30-minute inactivity
+              timeout.</p
+            ></div
+          >
+          <button type="button" class="outline">I’m here</button>
+        </aside>
+        <div class="player-grid">
+          <div class="stage" id="stage">
+            <div class="stage-top"
+              ><span id="phase" class="phase">READY</span><span id="step-count"></span
+            ></div>
+            <h2 id="interval-label"></h2><p id="current-cue" class="coaching-cue"></p>
+            <div id="countdown" class="countdown" aria-label="Time remaining in block">0:00</div>
+            <div id="current-posture" class="posture-cue" hidden></div>
+            <p id="segment-instructions" class="segment-instructions"></p>
+            <p id="distance-progress" class="distance-progress" hidden></p
+            ><p id="clock-caption" class="clock-caption">BLOCK REMAINING</p>
+            <div class="metrics"
+              ><div
+                ><span class="metric-title">TARGET CADENCE <small>RPM</small></span
+                ><strong id="cadence">—</strong></div
+              ><div
+                ><span class="metric-title">TARGET RESISTANCE</span
+                ><strong id="resistance">—</strong></div
+              ><div
+                ><span class="metric-title">TARGET POWER <small>W</small></span
+                ><strong id="watts">—</strong></div
+              ></div
+            >
+            <div class="block-track"><div id="block-progress"></div></div>
+          </div>
+          <div class="next-panel stage upcoming" aria-label="Next block">
+            <div class="stage-top"><span class="phase">UP NEXT</span></div>
+            <h2 id="next-name"></h2><p id="next-cue" class="coaching-cue"></p>
+            <div id="next-duration" class="countdown" aria-label="Next block duration"></div>
+            <div id="next-posture" class="posture-cue" hidden></div
+            ><p id="next-instructions" class="segment-instructions"></p
+            ><p class="clock-caption">BLOCK DURATION</p>
+            <div id="next-targets" class="metrics"></div>
+          </div>
+          <div class="ride-controls">
+            <div class="transport"
+              ><button id="previous" class="outline" aria-label="Previous block">← Previous</button
+              ><button id="toggle" class="primary">Start workout ▶</button
+              ><button id="next" class="outline" aria-label="Next block">Next →</button></div
+            >
+            <div class="options"
+              ><label><input id="sound" type="checkbox" checked /> Sound cues</label
+              ><label><input id="voice" type="checkbox" /> Spoken cues</label
+              ><button id="restart" class="quiet">Restart</button></div
+            >
+          </div>
+          <aside class="ride-side"
+            ><p id="ride-description" class="subtle"></p
+            ><p class="keyboard-hint">Space: start / pause<br />← →: change block · F: fullscreen</p
+            ><p id="sleep-status" class="subtle"></p
+          ></aside>
+        </div>
+        <section class="telemetry-panel" aria-label="Live bike data and workout totals">
+          <div class="telemetry-heading"
+            ><h2>Ride data</h2><span id="bike-status">Bike connects at ride start</span></div
+          >
+          <div id="ride-metrics" class="ride-metrics"></div>
+          <p class="metrics-note"
+            >Workout averages and totals exclude pauses and the preparation countdown.</p
+          >
+        </section>
+        <section class="route-panel" aria-label="Program blocks"
+          ><div class="schedule-heading"
+            ><h2 id="route-heading">The route ahead</h2
+            ><div class="route-stats"
+              ><div><span>ELAPSED</span><strong id="elapsed">0:00</strong></div
+              ><div><span>REMAINING</span><strong id="ride-remaining">0:00</strong></div
+              ><div><span>PROGRAM TIME</span><strong id="total-label"></strong></div
+              ><div><span>BLOCKS</span><strong id="route-block-count"></strong></div></div></div
+          ><div class="session-track"><div id="session-progress"></div></div
+          ><div id="terrain-view" class="terrain-view" hidden></div
+          ><button id="route-table-toggle" class="quiet" hidden>Show workout blocks</button
+          ><div id="timeline" class="timeline" aria-label="Workout profile"></div>
+          <div id="schedule" class="schedule" aria-label="Workout blocks"></div
+        ></section>
+        <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+    <p id="profile-status" class="profile-storage-status" role="status"></p>
+    <dialog id="rider-profile-dialog" aria-labelledby="profile-title">
+      <h2 id="profile-title">Rider profile</h2>
+      <section class="strava-profile" aria-label="Strava connection"
+        ><p id="strava-status" role="status">Checking Strava connection…</p
+        ><div class="dialog-actions"
+          ><button id="strava-connect" type="button" class="outline">Connect with Strava</button
+          ><button id="strava-refresh" type="button" class="outline">Refresh from Strava</button
+          ><button id="strava-disconnect" type="button" class="quiet">Disconnect</button></div
+        ><p id="strava-details" class="subtle"></p><p id="strava-help" class="subtle"></p
+      ></section>
+      <form id="profile-form">
+        <div class="profile-fields"
+          ><label>Name <input id="profile-name" required maxlength="80" /></label
+          ><label>Age <input id="profile-age" required type="number" min="1" max="120" /></label
+          ><label
+            >FTP
+            <input
+              id="profile-ftp"
+              type="number"
+              min="20"
+              max="1500"
+              step="1"
+              placeholder="Not set"
+            />
+            W</label
+          ><label
+            >Power smoothing
+            <input id="profile-power-average" type="number" min="0" max="300" step="1" required />
+            seconds (0 = off)</label
+          ><label
+            >Measurement units
+            <select id="profile-speed-units"
+              ><option value="km/h">Metric · km, m, km/h</option
+              ><option value="mph">US customary · mi, ft, mph</option></select
+            ></label
+          ><label
+            >Maximum HR
+            <input id="profile-max" required type="number" min="60" max="240" /> BPM</label
+          ></div
+        >
+        <button id="profile-recalculate" type="button" class="outline"
+          >Recalculate from 220 − age</button
+        ><p id="profile-method" class="subtle"></p>
+        <div class="profile-zone-grid"
+          ><table class="profile-zone-table"
+            ><thead
+              ><tr><th scope="col">Heart-rate zone</th><th scope="col">Range</th></tr></thead
+            ><tbody id="profile-zones"></tbody
+          ></table>
 
-<table class="profile-zone-table" id="profile-power-table" hidden><thead><tr><th scope="col">Power zone · Strava</th><th scope="col">Range</th></tr></thead><tbody id="profile-power-zones"></tbody></table>
-</div><p class="subtle profile-estimate">Imported values are edited in Strava. Age and maximum HR are local fallbacks when Strava zones are unavailable. Smoothing is an app preference.</p>
-<p id="profile-message" role="status"></p>
-<div class="dialog-actions"><button id="profile-import-open" type="button" class="outline">Import JSON</button><button id="profile-export" type="button" class="outline">Export saved profile</button><button id="profile-cancel" type="button" class="quiet">Cancel</button><button class="primary" type="submit">Save profile</button></div>
-<input id="profile-import-file" type="file" accept=".json,application/json" hidden>
-</form></dialog>
-<dialog id="ride-upload-dialog"><h2>Check Strava before retrying</h2><p>The previous upload may have reached Strava. Check your activities first to avoid creating a duplicate. Retry only if the ride is missing.</p><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener noreferrer">Open Strava activities ↗</a><div class="dialog-actions"><button id="ride-upload-cancel" class="outline">Cancel</button><button id="ride-upload-retry" class="primary">Ride is missing · Retry</button></div></dialog>
-<dialog id="bike-dialog" aria-labelledby="bike-dialog-title"><h2 id="bike-dialog-title">Looking for your bike</h2><p>No Grupetto bike was found. Discovery continues automatically. Check that Grupetto’s Wi-Fi broadcast is running on the same network, or enter its address.</p><form id="bike-address-form"><label>Bike address <input id="bike-host" required placeholder="192.168.1.50" autocomplete="off"></label><label>Port <input id="bike-port" required type="number" min="1" max="65535" value="8081"></label><button class="primary" type="submit">Connect</button></form><button id="bike-dialog-close" class="quiet">Keep looking</button></dialog>
-<dialog id="rename-workout-dialog" aria-labelledby="rename-workout-title"><form id="rename-workout-form"><h2 id="rename-workout-title">Rename workout</h2><label for="workout-name-input">Workout name</label><input id="workout-name-input" required maxlength="160" autocomplete="off"><p id="rename-workout-error" role="status"></p><div class="dialog-actions"><button id="rename-workout-cancel" type="button" class="outline">Cancel</button><button id="rename-workout-save" type="submit" class="primary">Save name</button></div></form></dialog>
-<dialog id="confirm-dialog"><h2 id="dialog-title"></h2><p id="dialog-copy"></p><div class="dialog-actions"><button id="dialog-cancel" class="outline">Cancel</button><button id="dialog-ok" class="primary">Continue</button></div></dialog>
-<dialog id="user-tags-dialog" aria-labelledby="user-tags-title">
-<h2 id="user-tags-title">Manage my tags</h2><h3>Admin tags · read-only</h3><div id="admin-tag-list" class="program-tags"></div>
-<h3>My tags</h3><div id="my-tag-list"></div>
-<form id="user-tag-form"><label for="user-tag-name">Tag name</label><div class="tag-form-row"><input id="user-tag-name" required maxlength="60" autocomplete="off"><button id="user-tag-submit" class="primary" type="submit">Create tag</button><button id="cancel-tag-rename" type="button" class="quiet" hidden>Cancel rename</button></div></form>
-<p id="user-tags-message" role="status" aria-live="polite"></p><div class="dialog-actions"><button id="user-tags-close" class="outline">Done</button></div>
-</dialog>
-<dialog id="program-tags-dialog" aria-labelledby="program-tags-title"><h2 id="program-tags-title">My tags</h2>
-<h3>Admin tags · read-only</h3><div id="program-admin-tags" class="program-tags"></div><h3>My tags</h3><div id="program-user-tags" class="assignment-tags"></div>
-<form id="program-new-tag-form"><label for="program-new-tag-name">Create and add a new tag</label><div class="tag-form-row"><input id="program-new-tag-name" required maxlength="60" autocomplete="off"><button type="submit" class="outline">Create &amp; select</button></div></form>
-<p id="program-tags-message" role="status" aria-live="polite"></p><div class="dialog-actions"><button id="program-tags-cancel" class="outline">Cancel</button><button id="program-tags-save" class="primary">Save tags</button></div></dialog>
-<footer>PELOTONICREACTION <span id="server-version">Checking server version…</span></footer>
-<script type="module" src="/app.js"></script>
-</body></html>
+          <table class="profile-zone-table" id="profile-power-table" hidden
+            ><thead
+              ><tr><th scope="col">Power zone · Strava</th><th scope="col">Range</th></tr></thead
+            ><tbody id="profile-power-zones"></tbody
+          ></table> </div
+        ><p class="subtle profile-estimate"
+          >Imported values are edited in Strava. Age and maximum HR are local fallbacks when Strava
+          zones are unavailable. Smoothing is an app preference.</p
+        >
+        <p id="profile-message" role="status"></p>
+        <div class="dialog-actions"
+          ><button id="profile-import-open" type="button" class="outline">Import JSON</button
+          ><button id="profile-export" type="button" class="outline">Export saved profile</button
+          ><button id="profile-cancel" type="button" class="quiet">Cancel</button
+          ><button class="primary" type="submit">Save profile</button></div
+        >
+        <input id="profile-import-file" type="file" accept=".json,application/json" hidden /> </form
+    ></dialog>
+    <dialog id="ride-upload-dialog"
+      ><h2>Check Strava before retrying</h2
+      ><p
+        >The previous upload may have reached Strava. Check your activities first to avoid creating
+        a duplicate. Retry only if the ride is missing.</p
+      ><a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener noreferrer"
+        >Open Strava activities ↗</a
+      ><div class="dialog-actions"
+        ><button id="ride-upload-cancel" class="outline">Cancel</button
+        ><button id="ride-upload-retry" class="primary">Ride is missing · Retry</button></div
+      ></dialog
+    >
+    <dialog id="bike-dialog" aria-labelledby="bike-dialog-title"
+      ><h2 id="bike-dialog-title">Looking for your bike</h2
+      ><p
+        >No Grupetto bike was found. Discovery continues automatically. Check that Grupetto’s Wi-Fi
+        broadcast is running on the same network, or enter its address.</p
+      ><form id="bike-address-form"
+        ><label
+          >Bike address
+          <input id="bike-host" required placeholder="192.168.1.50" autocomplete="off" /></label
+        ><label
+          >Port
+          <input id="bike-port" required type="number" min="1" max="65535" value="8081" /></label
+        ><button class="primary" type="submit">Connect</button></form
+      ><button id="bike-dialog-close" class="quiet">Keep looking</button></dialog
+    >
+    <dialog id="rename-workout-dialog" aria-labelledby="rename-workout-title"
+      ><form id="rename-workout-form"
+        ><h2 id="rename-workout-title">Rename workout</h2
+        ><label for="workout-name-input">Workout name</label
+        ><input id="workout-name-input" required maxlength="160" autocomplete="off" /><p
+          id="rename-workout-error"
+          role="status"
+        ></p
+        ><div class="dialog-actions"
+          ><button id="rename-workout-cancel" type="button" class="outline">Cancel</button
+          ><button id="rename-workout-save" type="submit" class="primary">Save name</button></div
+        ></form
+      ></dialog
+    >
+    <dialog id="confirm-dialog"
+      ><h2 id="dialog-title"></h2><p id="dialog-copy"></p
+      ><div class="dialog-actions"
+        ><button id="dialog-cancel" class="outline">Cancel</button
+        ><button id="dialog-ok" class="primary">Continue</button></div
+      ></dialog
+    >
+    <dialog id="user-tags-dialog" aria-labelledby="user-tags-title">
+      <h2 id="user-tags-title">Manage my tags</h2><h3>Admin tags · read-only</h3
+      ><div id="admin-tag-list" class="program-tags"></div> <h3>My tags</h3
+      ><div id="my-tag-list"></div>
+      <form id="user-tag-form"
+        ><label for="user-tag-name">Tag name</label
+        ><div class="tag-form-row"
+          ><input id="user-tag-name" required maxlength="60" autocomplete="off" /><button
+            id="user-tag-submit"
+            class="primary"
+            type="submit"
+            >Create tag</button
+          ><button id="cancel-tag-rename" type="button" class="quiet" hidden
+            >Cancel rename</button
+          ></div
+        ></form
+      >
+      <p id="user-tags-message" role="status" aria-live="polite"></p
+      ><div class="dialog-actions"><button id="user-tags-close" class="outline">Done</button></div>
+    </dialog>
+    <dialog id="program-tags-dialog" aria-labelledby="program-tags-title"
+      ><h2 id="program-tags-title">My tags</h2> <h3>Admin tags · read-only</h3
+      ><div id="program-admin-tags" class="program-tags"></div><h3>My tags</h3
+      ><div id="program-user-tags" class="assignment-tags"></div>
+      <form id="program-new-tag-form"
+        ><label for="program-new-tag-name">Create and add a new tag</label
+        ><div class="tag-form-row"
+          ><input id="program-new-tag-name" required maxlength="60" autocomplete="off" /><button
+            type="submit"
+            class="outline"
+            >Create &amp; select</button
+          ></div
+        ></form
+      >
+      <p id="program-tags-message" role="status" aria-live="polite"></p
+      ><div class="dialog-actions"
+        ><button id="program-tags-cancel" class="outline">Cancel</button
+        ><button id="program-tags-save" class="primary">Save tags</button></div
+      ></dialog
+    >
+    <footer>PELOTONICREACTION <span id="server-version">Checking server version…</span></footer>
+    <script type="module" src="/app.js"></script> </body
+></html>

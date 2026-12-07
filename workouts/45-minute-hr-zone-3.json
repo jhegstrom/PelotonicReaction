@@ -3,11 +3,7 @@
   "id": "45-minute-hr-zone-3",
   "name": "45 Minute HR Zone 3",
   "description": "Exactly 45 minutes: 2 minutes easy, three 30-second spin-ups at 120 RPM each followed by 30 seconds easy (5-minute warm-up total), then 1 minute building to HR Zone 2. Seven rounds of 4 minutes in HR Zone 3 and 1 minute in HR Zone 2, followed by a final 4 minutes in HR Zone 3 to finish at 45:00. HR targets use the rider profile zones.",
-  "tags": [
-    "Heart Rate Zone",
-    "Intervals",
-    "Endurance"
-  ],
+  "tags": ["Heart Rate Zone", "Intervals", "Endurance"],
   "steps": [
     {
       "label": "Easy start",
@@ -24,9 +20,7 @@
           "kind": "warmup",
           "durationSeconds": 30,
           "cadence": 120,
-          "primaryTargets": [
-            "cadence"
-          ]
+          "primaryTargets": ["cadence"]
         },
         {
           "label": "Easy spin recovery",
@@ -41,9 +35,7 @@
       "kind": "warmup",
       "durationSeconds": 60,
       "heartRateZone": 2,
-      "primaryTargets": [
-        "heartRate"
-      ]
+      "primaryTargets": ["heartRate"]
     },
     {
       "label": "HR interval",
@@ -54,18 +46,14 @@
           "kind": "work",
           "durationSeconds": 240,
           "heartRateZone": 3,
-          "primaryTargets": [
-            "heartRate"
-          ]
+          "primaryTargets": ["heartRate"]
         },
         {
           "label": "HR Zone 2 recovery",
           "kind": "recovery",
           "durationSeconds": 60,
           "heartRateZone": 2,
-          "primaryTargets": [
-            "heartRate"
-          ]
+          "primaryTargets": ["heartRate"]
         }
       ]
     },
@@ -74,9 +62,7 @@
       "kind": "work",
       "durationSeconds": 240,
       "heartRateZone": 3,
-      "primaryTargets": [
-        "heartRate"
-      ]
+      "primaryTargets": ["heartRate"]
     }
   ]
 }

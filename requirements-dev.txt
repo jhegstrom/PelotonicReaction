@@ -1,0 +1,2 @@
+# Formatting only; the application and XLSX importer do not depend on Black.
+black==25.11.0

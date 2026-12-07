@@ -1,5 +1,6 @@
-import XCTest
 import Network
+import XCTest
+
 @testable import GrupettoWiFi
 
 // Real loopback TCP tests exercise Monitor's callbacks, re-subscription and timers.
@@ -11,7 +12,10 @@ final class ConnectionTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "GrupettoDiscoveryTests-\(UUID())")!
         defaults.set(name, forKey: "grupetto.serviceName")
         let monitor = Monitor(defaults: defaults)
-        defer { monitor.disconnect(); server.stop() }
+        defer {
+            monitor.disconnect()
+            server.stop()
+        }
         let subscribed = expectation(description: "Bonjour auto-connect and subscribe")
         server.onSubscribe = { subscribed.fulfill() }
         server.listener.start(queue: .main)
@@ -24,14 +28,19 @@ final class ConnectionTests: XCTestCase {
     func testIdleConnectionRecoveryAndExplicitStop() throws {
         let server = try TestBike()
         let listening = expectation(description: "Server listening")
-        server.listener.stateUpdateHandler = { state in if case .ready = state { listening.fulfill() } }
+        server.listener.stateUpdateHandler = { state in
+            if case .ready = state { listening.fulfill() }
+        }
         server.listener.start(queue: .main)
         wait(for: [listening], timeout: 5)
         let defaults = UserDefaults(suiteName: "GrupettoHarnessTests-\(UUID())")!
         defaults.set("127.0.0.1", forKey: "grupetto.host")
         defaults.set(Int(server.listener.port!.rawValue), forKey: "grupetto.port")
         let monitor = Monitor(defaults: defaults)
-        defer { monitor.disconnect(); server.stop() }
+        defer {
+            monitor.disconnect()
+            server.stop()
+        }
         let subscribed = expectation(description: "Initial subscription")
         server.onSubscribe = { subscribed.fulfill() }
         monitor.start()
@@ -77,12 +86,16 @@ private final class TestBike {
         listener = try NWListener(using: .tcp, on: .any)
         listener.newConnectionHandler = { [weak self] c in
             guard let self else { return }
-            self.accepted += 1; self.clients.append(c)
+            self.accepted += 1
+            self.clients.append(c)
             c.start(queue: .main)
             self.receive(c, DirConFramer())
         }
     }
-    func stop() { listener.cancel(); clients.forEach { $0.cancel() } }
+    func stop() {
+        listener.cancel()
+        clients.forEach { $0.cancel() }
+    }
     func notify(_ bytes: [UInt8]) {
         guard let c = clients.last else { return }
         send(c, Frame(type: 6, sequence: 0, status: 0, payload: bluetoothUUID(0x2ad2) + bytes))
@@ -91,16 +104,31 @@ private final class TestBike {
         c.send(content: Data(f.bytes), completion: .contentProcessed { _ in })
     }
     private func receive(_ c: NWConnection, _ parser: DirConFramer) {
-        c.receive(minimumIncompleteLength: 1, maximumLength: 8192) { [weak self] data, _, done, error in
+        c.receive(minimumIncompleteLength: 1, maximumLength: 8192) {
+            [weak self] data, _, done, error in
             guard let self else { return }
             var parser = parser
             if let data, let frames = try? parser.append(Array(data)) {
                 for f in frames {
                     switch f.type {
-                    case 1: self.send(c, Frame(type: 1, sequence: f.sequence, status: 0, payload: bluetoothUUID(0x1826)))
-                    case 2: self.send(c, Frame(type: 2, sequence: f.sequence, status: 0, payload: bluetoothUUID(0x1826) + bluetoothUUID(0x2ad2) + [4]))
+                    case 1:
+                        self.send(
+                            c,
+                            Frame(
+                                type: 1, sequence: f.sequence, status: 0,
+                                payload: bluetoothUUID(0x1826)))
+                    case 2:
+                        self.send(
+                            c,
+                            Frame(
+                                type: 2, sequence: f.sequence, status: 0,
+                                payload: bluetoothUUID(0x1826) + bluetoothUUID(0x2ad2) + [4]))
                     case 5:
-                        self.send(c, Frame(type: 5, sequence: f.sequence, status: 0, payload: bluetoothUUID(0x2ad2)))
+                        self.send(
+                            c,
+                            Frame(
+                                type: 5, sequence: f.sequence, status: 0,
+                                payload: bluetoothUUID(0x2ad2)))
                         self.onSubscribe?()
                     default: break
                     }

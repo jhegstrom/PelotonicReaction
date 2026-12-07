@@ -1,0 +1,11 @@
+# Dependencies, private rider data, and generated artifacts are never source inputs.
+node_modules/
+.data/
+dist/
+.packaging/
+.venv-format/
+**/.build/
+**/.swiftpm/
+**/dist/
+**/__pycache__/
+package-lock.json

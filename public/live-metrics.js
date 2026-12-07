@@ -6,5 +6,9 @@ export function liveReading(snapshot, name, receivedAt, now) {
   const value = Number.isFinite(raw?.value) ? raw.value : null;
   return { value, fresh: snapshot.connected && value != null && age < 5000, age };
 }
-export function speedValue(kmh, unit) { return Number.isFinite(kmh) ? kmh / (unit === 'mph' ? 1.609344 : 1) : null; }
-export function distanceValue(km, unit) { return Number.isFinite(km) ? km / (unit === 'mph' ? 1.609344 : 1) : null; }
+export function speedValue(kmh, unit) {
+  return Number.isFinite(kmh) ? kmh / (unit === 'mph' ? 1.609344 : 1) : null;
+}
+export function distanceValue(km, unit) {
+  return Number.isFinite(km) ? km / (unit === 'mph' ? 1.609344 : 1) : null;
+}

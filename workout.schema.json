@@ -2,11 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "PelotonicReaction workout v1",
   "type": "object",
-  "required": [
-    "schemaVersion",
-    "name",
-    "steps"
-  ],
+  "required": ["schemaVersion", "name", "steps"],
   "properties": {
     "schemaVersion": {
       "const": 1
@@ -27,18 +23,9 @@
       "type": "array",
       "maxItems": 20,
       "examples": [
-        [
-          "Tabata",
-          "Intervals"
-        ],
-        [
-          "Endurance",
-          "Power Zone"
-        ],
-        [
-          "Beginner",
-          "Low Impact"
-        ]
+        ["Tabata", "Intervals"],
+        ["Endurance", "Power Zone"],
+        ["Beginner", "Low Impact"]
       ],
       "items": {
         "type": "string",
@@ -70,9 +57,7 @@
     },
     "route": {
       "type": "object",
-      "required": [
-        "points"
-      ],
+      "required": ["points"],
       "properties": {
         "points": {
           "type": "array",
@@ -80,10 +65,7 @@
           "maxItems": 20000,
           "items": {
             "type": "object",
-            "required": [
-              "distance",
-              "altitude"
-            ],
+            "required": ["distance", "altitude"],
             "properties": {
               "distance": {
                 "type": "number",
@@ -112,10 +94,7 @@
           "maxItems": 1000,
           "items": {
             "type": "object",
-            "required": [
-              "distance",
-              "name"
-            ],
+            "required": ["distance", "name"],
             "properties": {
               "distance": {
                 "type": "number",
@@ -131,10 +110,7 @@
       }
     },
     "completionMetric": {
-      "enum": [
-        "time",
-        "distance"
-      ],
+      "enum": ["time", "distance"],
       "default": "time"
     }
   },
@@ -143,14 +119,9 @@
       "oneOf": [
         {
           "type": "object",
-          "required": [
-            "label",
-            "durationSeconds"
-          ],
+          "required": ["label", "durationSeconds"],
           "not": {
-            "required": [
-              "repeat"
-            ]
+            "required": ["repeat"]
           },
           "properties": {
             "label": {
@@ -164,42 +135,25 @@
               "maximum": 86400
             },
             "kind": {
-              "enum": [
-                "warmup",
-                "work",
-                "recovery",
-                "cooldown"
-              ]
+              "enum": ["warmup", "work", "recovery", "cooldown"]
             },
             "cadence": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": 0,
               "maximum": 200
             },
             "resistance": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": 0,
               "maximum": 100
             },
             "watts": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": 0,
               "maximum": 3000
             },
             "heartRate": {
-              "type": [
-                "number",
-                "null"
-              ],
+              "type": ["number", "null"],
               "minimum": 30,
               "maximum": 240,
               "description": "Target heart rate in BPM; no age-based zones are inferred."
@@ -252,43 +206,25 @@
               "description": "Explicit inclusive [low, high] segment ranges; override single-value targets for live gauges."
             },
             "posture": {
-              "enum": [
-                "seated",
-                "standing",
-                null
-              ],
+              "enum": ["seated", "standing", null],
               "description": "Rider posture cue; null or omitted leaves posture unspecified."
             },
             "powerZone": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": ["integer", "null"],
               "minimum": 1,
               "maximum": 7,
               "description": "Power-zone cue. When watts is also supplied, watts is the precise guidance target and the zone is a reference cue. Mutually exclusive with targetRanges.watts."
             },
             "primaryTargets": {
-              "type": [
-                "array",
-                "null"
-              ],
+              "type": ["array", "null"],
               "uniqueItems": true,
               "items": {
-                "enum": [
-                  "cadence",
-                  "resistance",
-                  "watts",
-                  "heartRate"
-                ]
+                "enum": ["cadence", "resistance", "watts", "heartRate"]
               },
               "description": "Only these metrics generate correction arrows/colors. Use watts for a powerZone target. Omitted, null or [] means reference targets only."
             },
             "heartRateZone": {
-              "type": [
-                "integer",
-                "null"
-              ],
+              "type": ["integer", "null"],
               "minimum": 1,
               "maximum": 5,
               "description": "HR zone resolved from rider profile (Strava zones first, local fallback). Mutually exclusive with heartRate and targetRanges.heartRate. Use heartRate in primaryTargets for guidance."
@@ -307,10 +243,7 @@
         },
         {
           "type": "object",
-          "required": [
-            "repeat",
-            "steps"
-          ],
+          "required": ["repeat", "steps"],
           "properties": {
             "label": {
               "type": "string"

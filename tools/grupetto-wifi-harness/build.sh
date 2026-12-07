@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+# Rebuild the native helper first, then package that exact executable for the server.
 swift build -c release
 APP="$PWD/dist/Grupetto WiFi Test.app"
 mkdir -p "$APP/Contents/MacOS"

@@ -9,3 +9,8 @@ coverage/
 
 dist/
 .packaging/
+
+# Local development formatter environment and Python bytecode.
+.venv-format/
+__pycache__/
+*.pyc

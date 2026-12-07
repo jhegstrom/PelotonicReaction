@@ -4,11 +4,11 @@ The desktop app bundles Electron (Chromium + Node) and the workout server. Rider
 
 ## Outputs and platform support
 
-| OS | Native package | Architectures configured | Live Grupetto telemetry |
-| --- | --- | --- | --- |
-| macOS 13+ | Apple `.pkg` installer | arm64, x64 | Prebuilt Swift helper included |
-| Windows | Windows Installer `.msi` | x64 | Not yet implemented |
-| Linux | Debian `.deb`, RPM `.rpm` | x64 | Not yet implemented |
+| OS        | Native package            | Architectures configured | Live Grupetto telemetry        |
+| --------- | ------------------------- | ------------------------ | ------------------------------ |
+| macOS 13+ | Apple `.pkg` installer    | arm64, x64               | Prebuilt Swift helper included |
+| Windows   | Windows Installer `.msi`  | x64                      | Not yet implemented            |
+| Linux     | Debian `.deb`, RPM `.rpm` | x64                      | Not yet implemented            |
 
 Windows/Linux packages support the workout browser, profile integration, recording storage and Strava uploads; they do not acquire live bike data yet. Porting the existing native DirCon client is separate work. Linux requires a graphical desktop supported by Electron; this package is not a headless service installer.
 
