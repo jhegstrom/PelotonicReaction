@@ -122,3 +122,29 @@ test('periodic checkpoints contain a stop event without stopping the live journa
  assert.equal(f.store.entries(id).filter(e=>e.type==='timer').at(-1).running,true);
  onlyOneFit(f.store);
 });
+
+test('late pause packets cannot stall resumed distance/calories or prematurely finish the ride',async t=>{
+ const f=fixture(t),bike=f.service();await bike.start(client,{rideId:id});f.telemetry(bike);
+ const command=(recording,timingSequence,remainingSeconds=600)=>bike.configure(client,{action:'timing',rideId:id,recording,timingSequence,remainingSeconds,block});
+ command(true,100);f.advance(3);f.telemetry(bike);bike.recordTick();command(false,101);
+ const before=bike.present().ride;
+ f.advance(40*60);f.telemetry(bike);assert.equal(bike.present().ride.distanceKm,before.distanceKm);assert.equal(bike.present().ride.energyKj,before.energyKj);
+ command(true,103);command(false,102,0);command(true,103,0);
+ assert.equal(bike.stats.running,true,'obsolete/duplicate timing packets do not pause or change the deadline');
+ f.advance(2);f.telemetry(bike);bike.recordTick();
+ const after=bike.present().ride;
+ assert.ok(after.distanceKm>before.distanceKm);assert.ok(after.estimatedCaloriesKcal>before.estimatedCaloriesKcal);
+ assert.ok(Math.abs(after.distanceKm-.05)<1e-9);assert.equal(after.energyKj,1);assert.equal(after.activeSeconds,5);
+ assert.equal(f.store.get(id).state,'recording');bike.stop(client,{reason:'complete'});onlyOneFit(f.store);
+ const fit=decode(f.store);assert.equal(fit.sessionMesgs[0].totalTimerTime,5);assert.equal(fit.sessionMesgs[0].totalDistance,50);
+});
+
+test('a resume with no fresh data holds totals until telemetry returns, then accumulates normally',async t=>{
+ const f=fixture(t),bike=f.service();await bike.start(client,{rideId:id});f.telemetry(bike);timing(bike,true);
+ f.advance(3);f.telemetry(bike);bike.recordTick();timing(bike,false);const before=bike.present().ride;
+ f.advance(120);timing(bike,true);f.advance(5);bike.recordTick();
+ assert.equal(bike.present().ride.distanceKm,before.distanceKm);assert.equal(bike.present().ride.energyKj,before.energyKj);
+ f.telemetry(bike);f.advance(2);f.telemetry(bike);bike.recordTick();
+ const after=bike.present().ride;assert.ok(Math.abs(after.distanceKm-.05)<1e-9);assert.equal(after.energyKj,1);
+ assert.ok(after.estimatedCaloriesKcal>before.estimatedCaloriesKcal);assert.equal(after.coverageSeconds.power,5);
+});

@@ -402,3 +402,23 @@ dismiss it. The schedule is saved with the existing browser session and checked
 immediately when returning to the page; overdue reminders appear once instead of
 stacking multiple alerts. Finishing or leaving a ride clears it. This requests
 rider input; it does not simulate input or disable the bike's inactivity policy.
+
+### Pause/resume accumulator synchronization
+
+Distance and calories continue from the existing server totals when a ride resumes;
+paused time and intervals without fresh telemetry add no estimated work. Browser
+session commands have a five-second timeout so an unresponsive request cannot
+indefinitely block the command queue. Queued timing updates coalesce to the latest
+pause/resume state and use the current remaining time and segment at dispatch.
+
+Timing updates include increasing sequence numbers. The server ignores older or
+duplicate sequenced updates, so a delayed pause cannot stop a resumed recording or
+replace its completion deadline. A failed timing update triggers session repair;
+the existing periodic session refresh continues retrying the current state. These
+changes preserve the ride ID, recorded samples, and accumulated totals.
+
+The timer screen reports synchronization errors or “Resuming ride recording…”
+when the timer is running but the server recorder is paused, and offers Retry
+recording. Refresh the browser after updating the server to load the new request
+handling. This does not prevent the Mac from sleeping; host sleep prevention is a
+separate concern.

@@ -40,3 +40,46 @@ test('a late finalized response for an older ride does not stop a newly selected
   await panel.postCommand('start',{rideId:'old-ride-001'});
   assert.equal(panel.desired,true);assert.equal(panel.recording,true);assert.equal(panel.rideId,'new-ride-001');
 });
+
+test('an unresponsive request cannot block resume, and obsolete paused commands are coalesced',async t=>{
+  const requests=[];
+  t.mock.method(globalThis,'fetch',(_url,options)=>{
+    requests.push({body:JSON.parse(options.body),signal:options.signal});
+    // Simulate a browser request that never settles, even after abort.
+    if(requests.length===1)return new Promise(()=>{});
+    return Promise.resolve({ok:true});
+  });
+  const panel=Object.assign(Object.create(BikePanel.prototype),{
+    client:'screen-test',rideId:'resume-ride-001',desired:true,recording:false,
+    remainingSeconds:300,block:{index:1,label:'HR zone 2'},requestTimeoutMs:10,snapshot:{},
+  });
+  const pending=panel.command('start');
+  const paused=panel.command('timing',{recording:false,remainingSeconds:0});
+  panel.recording=true;
+  const resumed=panel.command('timing',{recording:true,remainingSeconds:0});
+  assert.deepEqual(await Promise.all([pending,paused,resumed]),[false,true,true]);
+  assert.deepEqual(requests.map(r=>r.body.action),['start','timing']);
+  assert.equal(requests[0].signal.aborted,true);
+  assert.equal(requests[1].body.recording,true);assert.equal(requests[1].body.remainingSeconds,300);
+  assert.equal(requests[1].body.block.index,1);assert.ok(Number.isSafeInteger(requests[1].body.timingSequence));
+  assert.equal(panel.commandError,null);
+});
+
+test('a failed resume requests session repair instead of leaving the recorder paused',async()=>{
+  let repairs=0;
+  const panel=Object.assign(Object.create(BikePanel.prototype),{
+    desired:true,recording:false,command:async()=>false,ensureSession:()=>repairs++,
+  });
+  panel.setRecording(true);await Promise.resolve();
+  assert.equal(panel.recording,true);assert.equal(repairs,1);
+});
+
+test('queued timing from an ended ride cannot affect its replacement',async()=>{
+  let release;const pending=new Promise(resolve=>{release=resolve;});const requests=[];
+  const panel=Object.assign(Object.create(BikePanel.prototype),{
+    client:'screen-test',rideId:'old-ride-001',recording:false,commandQueue:pending,
+    postCommand:async(action,body)=>{requests.push(body);return true;},
+  });
+  const queued=panel.command('timing',{recording:false});panel.rideId='new-ride-001';panel.recording=true;
+  release();await queued;assert.deepEqual(requests,[]);
+});

@@ -66,16 +66,42 @@ export class BikePanel {
     this.render();
   }
   command(action, fields = {}) {
-    const body = { ...(action==='timing' ? {block:this.block} : {}), action, client: this.client, rideId: this.rideId, ...fields };
-    const job = (this.commandQueue || Promise.resolve()).then(() => this.postCommand(action, body));
-    this.commandQueue = job.catch(() => false); return job;
+    const body={action,client:this.client,rideId:this.rideId,...fields};
+    const revision=action==='timing'?this.timingRevision=Math.max((this.timingRevision||0)+1,Date.now()*1000):null;
+    const job=(this.commandQueue||Promise.resolve()).then(()=>{
+      if(action==='timing'){
+        // A request may have queued before a pause/resume or network outage.
+        // Send the latest state once, rather than replaying obsolete commands.
+        if(revision!==this.timingRevision||body.rideId!==this.rideId)return true;
+        Object.assign(body,{recording:this.recording,remainingSeconds:this.remainingSeconds,block:this.block,timingSequence:revision});
+      }
+      return this.postCommand(action,body);
+    });
+    this.commandQueue=job.catch(()=>false);return job;
   }
   async postCommand(action, body) {
+    const controller=new AbortController();let timer,timedOut=false;
+    const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>{timedOut=true;controller.abort();reject(Error('Recording server request timed out.'));},this.requestTimeoutMs??5000);});
+    const current=()=>body.rideId===this.rideId;
     try {
-      const response = await fetch('/api/bike/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: ['stop','timing'].includes(action) });
-      if (!response.ok) { const data = await response.json(); this.snapshot.status = data.error || 'Bike connection retrying…'; if(data.code==='recording-ended'&&action==='start'&&this.rideId===body.rideId){this.desired=false;this.recording=false;this.snapshot.recording={...this.snapshot.recording,error:data.error};} return false; }
+      const request=(async()=>{
+        const response=await fetch('/api/bike/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),keepalive:['stop','timing'].includes(action),signal:controller.signal});
+        return {response,data:response.ok?null:await response.json()};
+      })();
+      const {response,data}=await Promise.race([request,timeout]);
+      if(!response.ok){
+        if(current()){
+          this.commandError=data.error||'Bike connection retrying…';
+          if(data.code==='recording-ended'&&action==='start'){this.desired=false;this.recording=false;this.snapshot.recording={...this.snapshot.recording,error:data.error};}
+        }
+        return false;
+      }
+      if(current())this.commandError=null;
       return true;
-    } catch { this.snapshot.status = 'Bike connection retrying…'; return false; }
+    }catch{
+      if(current())this.commandError=timedOut?'Recording server is not responding. Retrying…':'Recording connection lost. Retrying…';
+      return false;
+    }finally{clearTimeout(timer);}
   }
   async ensureSession() {
     if (this.posting || !this.desired) return;
@@ -99,7 +125,7 @@ export class BikePanel {
   setRecording(recording) {
     if (recording === this.recording) return;
     this.recording = recording;
-    if (this.desired) this.command('timing', { recording, remainingSeconds:this.remainingSeconds });
+    if(this.desired)this.command('timing',{recording,remainingSeconds:this.remainingSeconds}).then(ok=>{if(!ok&&this.desired)this.ensureSession();});
   }
   render() {
     const now = performance.now();
@@ -109,10 +135,12 @@ export class BikePanel {
     const decimal = value => Number.isFinite(value) ? value.toFixed(1) : '—';
     const stale = reading => reading.value == null ? 'Waiting for bike data' : reading.fresh ? '' : 'Last reading · reconnecting';
     const diagnostics = this.snapshot.notificationCount;
-    this.status.textContent = (this.snapshot.recording?.error || this.snapshot.status) + (Number.isFinite(diagnostics) ? ` · ${diagnostics} bike updates` : '');
-    document.getElementById('timer-bike-status').textContent = this.snapshot.connected ? 'Bike connected' : this.snapshot.status;
-    this.connectButton.disabled = this.snapshot.connected || this.posting;
-    this.connectButton.textContent = this.snapshot.connected ? 'Connected' : this.desired ? 'Retry connection' : 'Connect now';
+    const synchronizing=this.desired&&this.recording&&this.snapshot.recording?.running===false;
+    const syncMessage=synchronizing?'Resuming ride recording…':null;
+    this.status.textContent = (this.snapshot.recording?.error || this.commandError || syncMessage || this.snapshot.status) + (Number.isFinite(diagnostics) ? ` · ${diagnostics} bike updates` : '');
+    document.getElementById('timer-bike-status').textContent = this.commandError || syncMessage || (this.snapshot.connected ? 'Bike connected' : this.snapshot.status);
+    this.connectButton.disabled = (this.snapshot.connected&&!synchronizing&&!this.commandError) || this.posting;
+    this.connectButton.textContent = synchronizing||this.commandError?'Retry recording':this.snapshot.connected?'Connected':this.desired?'Retry connection':'Connect now';
     const avg = this.snapshot.averagingSeconds === this.seconds && Number.isFinite(this.snapshot.powerAverage) ? this.snapshot.powerAverage : power.value;
     for (const { key, card, value, unit, detail, arrow, targetLabel, indicator } of this.cards) {
       const reading = ({ speed, cadence, power, hr, resistance })[key];
