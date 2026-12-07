@@ -142,3 +142,26 @@ test('queued timing from an ended ride cannot affect its replacement', async () 
   await queued;
   assert.deepEqual(requests, []);
 });
+
+test('expired pause stops automatic retries while preserving the ride ID for explicit resume', () => {
+  let paused = 0;
+  const panel = Object.assign(Object.create(BikePanel.prototype), {
+    desired: true,
+    recording: true,
+    rideId: 'original',
+    snapshot: { session: { rideId: 'original', phase: 'expired' } },
+    onPauseExpired: () => paused++,
+  });
+  panel.checkSession();
+  assert.equal(panel.desired, false);
+  assert.equal(panel.recording, false);
+  assert.equal(panel.rideId, 'original');
+  assert.equal(paused, 1);
+  panel.resumePausedRide = true;
+  panel.desired = true;
+  panel.checkSession();
+  assert.equal(panel.desired, true);
+  panel.snapshot.session.phase = 'recording';
+  panel.checkSession();
+  assert.equal(panel.resumePausedRide, false);
+});

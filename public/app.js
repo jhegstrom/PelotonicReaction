@@ -628,9 +628,78 @@ async function toggle() {
   render();
   saveSession();
 }
+// The server deadline is authoritative; browser heartbeats never renew a pause.
+const pauseDialog = document.createElement('dialog');
+pauseDialog.setAttribute('aria-labelledby', 'pause-keepalive-title');
+pauseDialog.innerHTML = `<h2 id="pause-keepalive-title">Continue your ride?</h2><p data-message></p><p data-countdown aria-live="off"></p><button data-resume>Resume ride</button> <button data-continue>Continue pause</button> <button data-close hidden>Close</button>`;
+document.body.append(pauseDialog);
+let dismissedPause = null,
+  pauseBusy = false;
+bikePanel.onPauseExpired = () => {
+  if (clock?.running) {
+    clock.pause();
+    void releaseWake();
+    saveSession();
+  }
+};
+pauseDialog.addEventListener('cancel', (event) => {
+  event.preventDefault();
+});
+pauseDialog.querySelector('[data-close]').onclick = () => {
+  dismissedPause = bikePanel.snapshot.session?.pauseId;
+  pauseDialog.close();
+};
+pauseDialog.querySelector('[data-resume]').onclick = async () => {
+  if (pauseBusy) return;
+  pauseBusy = true;
+  try {
+    if (clock && !clock.running) await toggle();
+  } finally {
+    pauseBusy = false;
+  }
+};
+pauseDialog.querySelector('[data-continue]').onclick = async () => {
+  if (pauseBusy) return;
+  pauseBusy = true;
+  try {
+    await bikePanel.command('extend-pause', { pauseId: bikePanel.snapshot.session?.pauseId });
+  } finally {
+    pauseBusy = false;
+  }
+};
+function renderPausePrompt() {
+  const state = bikePanel.snapshot.session;
+  const relevant = selected && clock && state?.rideId === bikePanel.rideId;
+  const expired = state?.phase === 'expired';
+  const show =
+    relevant &&
+    ['prompt', 'expired'].includes(state.phase) &&
+    dismissedPause !== state.pauseId &&
+    !bikePanel.resumePausedRide;
+  if (!show) {
+    if (pauseDialog.open) pauseDialog.close();
+    return;
+  }
+  if (expired) bikePanel.checkSession();
+  pauseDialog.querySelector('[data-message]').textContent = expired
+    ? 'Your paused ride was saved on the server. Resume when ready.'
+    : 'Your ride has been paused for 20 minutes. Resume or confirm another 20 minutes of pause.';
+  const seconds = Math.max(
+    0,
+    Math.ceil((state.responseSecondsLeft || 0) - (performance.now() - bikePanel.receivedAt) / 1000),
+  );
+  pauseDialog.querySelector('[data-countdown]').textContent = expired
+    ? ''
+    : `Saving and ending sleep protection in ${seconds} seconds.`;
+  pauseDialog.querySelector('[data-continue]').hidden = expired;
+  pauseDialog.querySelector('[data-close]').hidden = !expired;
+  for (const button of pauseDialog.querySelectorAll('button')) button.disabled = pauseBusy;
+  if (!pauseDialog.open) pauseDialog.showModal();
+}
 let renderedUnit = null,
   renderedProfile = null;
 function render() {
+  renderPausePrompt();
   screenReminder.update({
     rideId: bikePanel.rideId,
     started:

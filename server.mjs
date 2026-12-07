@@ -30,6 +30,7 @@ export function createAppServer(
   {
     dataRoot = base,
     helperPath = null,
+    keepAlive = null,
     workoutsRoot = path.join(base, 'workouts'),
     bike,
     logger = new EventLogger(dataRoot),
@@ -68,6 +69,7 @@ export function createAppServer(
     uploads.complete(ride);
   };
   bike ??= new BikeService(base, {
+    keepAlive,
     logger,
     helperPath,
     rides,
@@ -368,7 +370,7 @@ export function createAppServer(
           if (body.action === 'connect') await bike.connect(body.client);
           else if (body.action === 'start') await bike.start(body.client, body);
           else if (body.action === 'stop') bike.stop(body.client, body);
-          else if (['average', 'address', 'timing'].includes(body.action))
+          else if (['average', 'address', 'timing', 'extend-pause'].includes(body.action))
             bike.configure(body.client, body);
           else return send(400, '{}');
           return send(200, JSON.stringify({ ok: true }));
@@ -467,6 +469,12 @@ if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === imp
     console.error(`Cannot start server: ${e.message}`);
     process.exitCode = 1;
   });
+  for (const signal of ['SIGINT', 'SIGTERM'])
+    process.once(signal, () => {
+      logger.event('INFO', 'server.shutdown_requested', { signal });
+      server.closeAllConnections();
+      server.close();
+    });
   server.listen(port, host, () =>
     console.log(
       `PelotonicReaction: http://${host === '0.0.0.0' ? 'localhost' : host}:${port}\n${host === '0.0.0.0' ? 'LAN sharing enabled. Open this computer’s LAN IP and port on another device.' : 'Local access. Use --host 0.0.0.0 to allow other devices on your network.'}`,

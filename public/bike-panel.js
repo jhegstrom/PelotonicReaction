@@ -106,6 +106,7 @@ export class BikePanel {
       try {
         this.snapshot = JSON.parse(event.data);
         this.receivedAt = performance.now();
+        this.checkSession();
       } catch {
         return;
       }
@@ -193,6 +194,7 @@ export class BikePanel {
       if (!response.ok) {
         if (current()) {
           this.commandError = data.error || 'Bike connection retrying…';
+          if (data.code === 'pause-expired') this.expirePause();
           if (data.code === 'recording-ended' && action === 'start') {
             this.desired = false;
             this.recording = false;
@@ -220,6 +222,7 @@ export class BikePanel {
     try {
       if (
         (await this.command(this.rideId ? 'start' : 'connect', {
+          resumePausedRide: this.resumePausedRide === true,
           summaryProfile: this.profile,
           name: this.workoutName,
           description: this.workoutDescription?.slice(0, 800),
@@ -248,7 +251,20 @@ export class BikePanel {
     this.render();
     this.ensureSession();
   }
+  expirePause() {
+    this.desired = false;
+    this.recording = false;
+    this.resumePausedRide = false;
+    this.onPauseExpired?.();
+  }
+  checkSession() {
+    const state = this.snapshot.session;
+    if (state?.rideId !== this.rideId) return;
+    if (state.phase === 'recording') this.resumePausedRide = false;
+    if (state.phase === 'expired' && !this.resumePausedRide) this.expirePause();
+  }
   begin() {
+    this.resumePausedRide = true;
     if (!this.desired || !this.rideId) {
       this.rideId ||=
         globalThis.crypto?.randomUUID?.() ||
@@ -311,6 +327,7 @@ export class BikePanel {
       (this.snapshot.recording?.error || this.commandError || syncMessage || this.snapshot.status) +
       (Number.isFinite(diagnostics) ? ` · ${diagnostics} bike updates` : '');
     document.getElementById('timer-bike-status').textContent =
+      this.snapshot.hostKeepAlive?.error ||
       this.commandError ||
       syncMessage ||
       (this.snapshot.connected ? 'Bike connected' : this.snapshot.status);
