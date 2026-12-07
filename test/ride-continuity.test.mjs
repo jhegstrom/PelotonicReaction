@@ -134,8 +134,8 @@ test('lost browser while paused saves a valid partial FIT and resumes the same f
   decode(f.store);
   f.advance(91);
   bike.checkOwner();
-  assert.equal(bike.owner, null);
-  assert.equal(f.store.get(id).state, 'interrupted');
+  assert.equal(bike.owner, client);
+  assert.equal(f.store.get(id).state, 'recording');
   onlyOneFit(f.store);
   assert.equal(decode(f.store).sessionMesgs[0].totalTimerTime, 4);
   await bike.start(client, { rideId: id, name: 'Should not rename the ride' });
@@ -311,7 +311,7 @@ test('late pause packets cannot stall resumed distance/calories or prematurely f
   bike.recordTick();
   command(false, 101);
   const before = bike.present().ride;
-  f.advance(40 * 60);
+  f.advance(19 * 60);
   f.telemetry(bike);
   assert.equal(bike.present().ride.distanceKm, before.distanceKm);
   assert.equal(bike.present().ride.energyKj, before.energyKj);
@@ -366,4 +366,83 @@ test('a resume with no fresh data holds totals until telemetry returns, then acc
   assert.equal(after.energyKj, 1);
   assert.ok(after.estimatedCaloriesKcal > before.estimatedCaloriesKcal);
   assert.equal(after.coverageSeconds.power, 5);
+});
+
+test('pause confirmation expires at 22 minutes, saves one FIT and requires explicit resume', async (t) => {
+  const f = fixture(t),
+    bike = f.service();
+  await bike.start(client, { rideId: id });
+  f.telemetry(bike);
+  timing(bike, true);
+  f.advance(4);
+  f.telemetry(bike);
+  bike.recordTick();
+  timing(bike, false);
+  f.advance(20 * 60);
+  bike.recordTick();
+  assert.equal(bike.present().session.phase, 'prompt');
+  timing(bike, false);
+  f.advance(120);
+  bike.recordTick();
+  assert.equal(bike.owner, null);
+  assert.equal(f.store.get(id).state, 'interrupted');
+  assert.equal(bike.present().session.phase, 'expired');
+  onlyOneFit(f.store);
+  decode(f.store);
+  await assert.rejects(bike.start(client, { rideId: id }), (e) => e.code === 'pause-expired');
+  await bike.start(client, { rideId: id, resumePausedRide: true });
+  timing(bike, true);
+  f.advance(2);
+  f.telemetry(bike);
+  bike.recordTick();
+  bike.stop(client, { reason: 'complete' });
+  assert.equal(decode(f.store).sessionMesgs[0].totalTimerTime, 6);
+  onlyOneFit(f.store);
+});
+
+test('confirmed pause extends protection and restart retains the remaining budget', async (t) => {
+  const f = fixture(t),
+    bike = f.service();
+  await bike.start(client, { rideId: id });
+  f.telemetry(bike);
+  timing(bike, true);
+  f.advance(3);
+  f.telemetry(bike);
+  bike.recordTick();
+  timing(bike, false);
+  f.advance(20 * 60);
+  bike.recordTick();
+  const first = bike.present().session;
+  bike.configure(client, { action: 'extend-pause', rideId: id, pauseId: first.pauseId });
+  assert.equal(bike.present().session.phase, 'paused');
+  f.advance(10 * 60);
+  bike.close();
+  const recovered = new RideStore(f.root),
+    next = f.service(recovered);
+  await next.start(client, { rideId: id });
+  assert.equal(next.present().session.promptInSeconds, 600);
+  f.advance(10 * 60);
+  next.recordTick();
+  assert.equal(next.present().session.phase, 'prompt');
+  f.advance(120);
+  next.recordTick();
+  assert.equal(recovered.get(id).state, 'interrupted');
+  decode(recovered);
+});
+
+test('running recording survives missing browser heartbeats until program deadline', async (t) => {
+  const f = fixture(t),
+    bike = f.service();
+  await bike.start(client, { rideId: id });
+  f.telemetry(bike);
+  timing(bike, true);
+  f.advance(120);
+  bike.checkOwner();
+  assert.equal(bike.owner, client);
+  assert.equal(bike.present().session.phase, 'recording');
+  f.advance(480);
+  bike.recordTick();
+  assert.equal(bike.owner, null);
+  assert.equal(f.store.get(id).state, 'completed');
+  decode(f.store);
 });

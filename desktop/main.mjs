@@ -1,7 +1,8 @@
+import { HostKeepAlive } from '../lib/host-keep-alive.mjs';
 // Own the desktop window and embedded server; closing the Mac window does not end a ride.
 import { readBuildInfo } from '../lib/build-info.mjs';
 import { EventLogger } from '../lib/event-log.mjs';
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, Menu, shell, powerSaveBlocker, powerMonitor } from 'electron';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
@@ -86,6 +87,8 @@ else {
       await window.loadFile(path.join(appRoot, 'desktop/index.html'));
       try {
         logger = new EventLogger(state.dataRoot);
+        for (const event of ['suspend', 'resume'])
+          powerMonitor.on(event, () => logger.event('WARN', `host.${event}`));
         const { dataRoot, workoutsRoot } = await prepareUserData(appRoot, state.dataRoot);
         const port = desktopPort(process.env);
         const strava = new StravaService(dataRoot, {
@@ -103,7 +106,14 @@ else {
                 'GrupettoWiFi',
               )
             : null;
-        server = createAppServer(appRoot, { dataRoot, workoutsRoot, helperPath, strava, logger });
+        server = createAppServer(appRoot, {
+          dataRoot,
+          workoutsRoot,
+          helperPath,
+          strava,
+          logger,
+          keepAlive: new HostKeepAlive({ blocker: powerSaveBlocker, logger }),
+        });
         await new Promise((resolve, reject) => {
           server.once('error', reject);
           server.listen(port, '0.0.0.0', resolve);
