@@ -28,15 +28,22 @@ export function summaryTargetLabel(step, key, profile) {
     ? `${formatProgramTarget(step, key, profile)} rpm`
     : `RES ${formatProgramTarget(step, key, profile)}`;
 }
-// Segment widths use actual active time, so pauses cannot stretch the workout chart.
+// Planned targets retain program time and duration regardless of recording coverage.
+// Legacy rides without a saved program can only show their journaled targets.
 export function summaryModel(ride, entries) {
-  const total = ride.summary?.activeSeconds || 0,
+  const planned = ride.program?.intervals;
+  const programSeconds = ride.program?.totalSeconds || 0;
+  const total = Math.max(programSeconds, ride.summary?.activeSeconds || 0),
     profile = ride.summaryProfile;
-  const boundaries = entries.filter((e) => e.type === 'block');
+  const boundaries = planned?.length
+    ? planned.map((block) => ({ block, summary: { activeSeconds: block.startSeconds } }))
+    : entries.filter((e) => e.type === 'block');
   const segments = boundaries
     .map((entry, i) => {
       const start = entry.summary?.activeSeconds || 0,
-        end = boundaries[i + 1]?.summary?.activeSeconds ?? total,
+        end = planned?.length
+          ? entry.block.endSeconds
+          : (boundaries[i + 1]?.summary?.activeSeconds ?? total),
         step = entry.block;
       const bars = segmentVisuals(step, profile).map((visual) => ({
         ...visual,
@@ -48,6 +55,7 @@ export function summaryModel(ride, entries) {
     .filter((s) => s.end > s.start);
   return {
     total,
+    hasProgram: !!planned?.length,
     segments,
     samples: entries
       .filter((e) => e.type === 'sample')

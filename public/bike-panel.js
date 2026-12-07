@@ -185,17 +185,21 @@ export class BikePanel {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
-          keepalive: ['stop', 'timing'].includes(action),
+          // Routine timing must not consume the browser's unload-request quota.
+          keepalive: action === 'stop',
           signal: controller.signal,
         });
-        return { response, data: response.ok ? null : await response.json() };
+        // Drain successful responses too, releasing their network resources.
+        const text = await response.text();
+        return { response, data: !response.ok && text ? JSON.parse(text) : null };
       })();
       const { response, data } = await Promise.race([request, timeout]);
       if (!response.ok) {
         if (current()) {
-          this.commandError = data.error || 'Bike connection retrying…';
-          if (data.code === 'pause-expired') this.expirePause();
-          if (data.code === 'recording-ended' && action === 'start') {
+          this.commandErrorAction = action;
+          this.commandError = data?.error || 'Bike connection retrying…';
+          if (data?.code === 'pause-expired') this.expirePause();
+          if (data?.code === 'recording-ended' && action === 'start') {
             this.desired = false;
             this.recording = false;
             this.snapshot.recording = { ...this.snapshot.recording, error: data.error };
@@ -203,13 +207,24 @@ export class BikePanel {
         }
         return false;
       }
-      if (current()) this.commandError = null;
+      // A successful start/average is not proof that timing reached the recorder.
+      if (
+        current() &&
+        (!this.commandErrorAction ||
+          this.commandErrorAction === action ||
+          (action === 'timing' && ['start', 'connect'].includes(this.commandErrorAction)))
+      ) {
+        this.commandError = null;
+        this.commandErrorAction = null;
+      }
       return true;
     } catch {
-      if (current())
+      if (current()) {
+        this.commandErrorAction = action;
         this.commandError = timedOut
           ? 'Recording server is not responding. Retrying…'
-          : 'Recording connection lost. Retrying…';
+          : 'Recording command failed. Retrying…';
+      }
       return false;
     } finally {
       clearTimeout(timer);
@@ -224,6 +239,7 @@ export class BikePanel {
         (await this.command(this.rideId ? 'start' : 'connect', {
           resumePausedRide: this.resumePausedRide === true,
           summaryProfile: this.profile,
+          workoutProgram: this.workoutProgram,
           name: this.workoutName,
           description: this.workoutDescription?.slice(0, 800),
           virtualRoute: this.virtualRoute,

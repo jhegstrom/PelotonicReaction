@@ -446,3 +446,20 @@ test('running recording survives missing browser heartbeats until program deadli
   assert.equal(f.store.get(id).state, 'completed');
   decode(f.store);
 });
+
+test('a sensor-free ride persists its entire program across reload independently of block packets', async (t) => {
+  const f = fixture(t);
+  const bike = f.service();
+  const workoutProgram = JSON.parse(readFileSync('workouts/30-minute-low-impact.json'));
+  await bike.start(client, { rideId: id, workoutProgram });
+  bike.configure(client, { action: 'timing', rideId: id, recording: true, remainingSeconds: 1800 });
+  f.advance(1800);
+  bike.stop(client, { rideId: id, reason: 'complete' });
+  const reloaded = new RideStore(f.root);
+  const ride = reloaded.get(id);
+  assert.equal(ride.sampleCount, 0);
+  const model = summaryModel(ride, reloaded.entries(id));
+  assert.equal(model.total, 1800);
+  assert.equal(model.segments.filter((s) => s.label === 'HRZ 3').length, 4);
+  assert.ok(model.samples.every((s) => s.hr === null && s.power === null));
+});

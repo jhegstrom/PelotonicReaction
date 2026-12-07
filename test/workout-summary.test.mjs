@@ -75,3 +75,46 @@ test('sensor variations within a single zone remain visible and monotonic', () =
     normalizedIntensity(170, 'power', imported) < normalizedIntensity(180, 'power', imported),
   );
 });
+
+test('complete planned targets are unchanged by absent samples or missing block updates', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { compileWorkout } = await import('../public/workout.js');
+  const program = compileWorkout(JSON.parse(readFileSync('workouts/30-minute-low-impact.json')));
+  const ride = { program, summaryProfile: profile, summary: { activeSeconds: 660 } };
+  const empty = summaryModel(ride, []);
+  const recorded = summaryModel(ride, [
+    { type: 'block', block: program.intervals[10], summary: { activeSeconds: 660 } },
+    { type: 'sample', heartRate: 120, power: 160, summary: { activeSeconds: 1000 } },
+  ]);
+  assert.equal(empty.total, 1800);
+  assert.equal(empty.segments.length, program.intervals.length);
+  assert.equal(empty.segments.filter((s) => s.label === 'HRZ 3').length, 4);
+  assert.deepEqual(recorded.segments, empty.segments);
+  assert.equal(empty.samples.length, 0);
+  assert.equal(recorded.samples.length, 1);
+  assert.equal(empty.segments.at(-1).end, 1800);
+});
+
+test('extra recorded time extends only the axis, not the final planned target', () => {
+  const model = summaryModel(
+    {
+      program: {
+        totalSeconds: 60,
+        intervals: [{ startSeconds: 0, endSeconds: 60, heartRateZone: 3, label: 'Effort' }],
+      },
+      summary: { activeSeconds: 90 },
+    },
+    [],
+  );
+  assert.equal(model.total, 90);
+  assert.equal(model.segments[0].end, 60);
+});
+
+test('recorder snapshots the full program independently of subsequent browser edits', async () => {
+  const { RideRecorder } = await import('../lib/ride-recorder.mjs');
+  const recorder = new RideRecorder({ begin: () => ({}) });
+  const program = { totalSeconds: 60, intervals: [{ heartRateZone: 3 }] };
+  recorder.begin('test-program', 'Test', null, '', null, 0, profile, program);
+  program.intervals[0].heartRateZone = 2;
+  assert.equal(recorder.ride.program.intervals[0].heartRateZone, 3);
+});

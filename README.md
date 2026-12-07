@@ -462,3 +462,19 @@ restating individual assignments or self-explanatory test assertions.
 During recording the desktop app holds an operating-system sleep assertion. The Mac command-line server uses `caffeinate -i -w` tied to its process. Display sleep remains allowed. Pausing retains protection for 20 minutes; the browser then offers Resume or Continue pause (another 20 minutes), with two minutes to respond. Without a response the server saves the same FIT as interrupted and releases sleep protection. Automatic browser retries cannot reopen an expired pause; pressing Resume can. Pause deadlines persist across server restarts. Closing a laptop lid, explicit system sleep, power loss, or quitting the app can still interrupt recording; journal recovery preserves measurements already received. Unknown telemetry is never estimated.
 
 Sleep protection and pause events are written to the existing JSONL event log: `host.keep_alive_started`, `host.keep_alive_stopped`, `host.keep_alive_failed`, `host.keep_alive_release_failed`, `host.suspend`, `host.resume`, `ride.pause_confirmation_required`, `ride.pause_extended`, and `ride.pause_timeout`. Sleep-prevention failures also appear on the timer screen. CLI shutdown signals save an interrupted recording before exit.
+
+
+Summary PNGs use a 1600 × 1200 (4:3) photo layout. To display one prominently in
+Strava's feed, select it as the activity's highlighted photo and set Strava's
+Default Highlight Image preference to Photo. Image dimensions cannot override
+Strava's feed layout. Routine recording timing commands use ordinary fetch;
+only the final stop request uses unload keepalive. A failed command remains
+visible until that command succeeds, so start/average retries cannot briefly hide
+a timing failure while segment updates are still missing.
+
+New rides save the complete validated workout program at recording start. Summary
+bars show this saved program on its planned timeline, including targets after an
+early finish and when no sensor data exists. Recorded HR/power samples form a
+separate overlay at recorded active time; missing samples never remove or stretch
+planned targets. Older rides without a program snapshot retain their journal-based
+summary. Their missing planned targets require the original workout to reconstruct.
