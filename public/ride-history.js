@@ -77,7 +77,7 @@ export class RideHistory {
     link.hidden = true;
     const instructions = node(
       'p',
-      'After downloading, open the ride in Strava, choose Edit / Add Photos, select the summary PNG from Downloads, and save.',
+      'After downloading, open the ride in Strava, choose Edit / Add Photos, select the summary PNG from Downloads, choose it as the highlighted photo, and save. In Strava Display Preferences, choose Photo as the Default Highlight Image to show it in the feed.',
     );
     const waiting = node(
       'p',

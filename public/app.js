@@ -516,6 +516,7 @@ async function selectWorkout(raw, elapsed = 0, rideId = null, savedDistance = nu
     return;
   }
   bikePanel.workoutName = selected.name;
+  bikePanel.workoutProgram = raw;
   bikePanel.workoutDescription = selected.description;
   bikePanel.rideId = rideId;
   rawSelected = { ...raw, tags: selected.tags };

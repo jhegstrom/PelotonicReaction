@@ -62,7 +62,7 @@ test('server renders, atomically saves and caches a complete PNG with both trace
     power = await summaries.png(f.ride.id, { power: true });
   const image = await loadImage(first);
   assert.equal(image.width, 1600);
-  assert.equal(image.height, 1000);
+  assert.equal(image.height, 1200);
   assert.deepEqual(first, power);
   assert.ok(existsSync(f.store.file(f.ride.id, '.summary.png')));
   assert.ok(existsSync(f.store.file(f.ride.id, '.summary-power.png')));
@@ -146,4 +146,24 @@ test('ride completion generates summaries without a browser request', async (t) 
   assert.ok(existsSync(f.store.file(f.ride.id, '.summary.png')));
   assert.ok(existsSync(f.store.file(f.ride.id, '.summary-power.png')));
   bike.close();
+});
+
+test('program-only summaries render and changing the saved program invalidates the cache', async (t) => {
+  const f = fixture(t);
+  f.ride.program = {
+    totalSeconds: 1800,
+    intervals: [{ startSeconds: 0, endSeconds: 1800, label: 'HR zone 3', heartRateZone: 3 }],
+  };
+  f.store.save(f.ride);
+  const summaries = new RideSummaries(f.store, { assetsRoot });
+  const firstSignature = summaries.signature(f.ride);
+  f.ride.program.intervals[0].heartRateZone = 2;
+  assert.notEqual(summaries.signature(f.ride), firstSignature);
+  const { renderWorkoutSummary } = await import('../lib/workout-summary-renderer.mjs');
+  const png = await renderWorkoutSummary(f.ride, [], {
+    logoPath: path.join(assetsRoot, 'pelotonicreaction-logo-512.png'),
+  });
+  const image = await loadImage(png);
+  assert.equal(image.width, 1600);
+  assert.equal(image.height, 1200);
 });
