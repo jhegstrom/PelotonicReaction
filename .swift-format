@@ -1,0 +1,10 @@
+{
+  "lineLength": 100,
+  "indentation": {
+    "spaces": 4
+  },
+  "maximumBlankLines": 1,
+  "rules": {
+    "ReplaceForEachWithForLoop": false
+  }
+}

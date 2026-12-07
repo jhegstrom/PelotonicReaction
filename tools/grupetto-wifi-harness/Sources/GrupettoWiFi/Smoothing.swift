@@ -6,13 +6,18 @@ struct DisplaySmoother {
     static let maximumWindow: Double = 300
     static let freshness: Double = 5
     static let smoothedFields: Set<String> = ["Power"]
-    struct Sample { let time: Double; let value: Double }
+    struct Sample {
+        let time: Double
+        let value: Double
+    }
     private var samples: [String: [Sample]] = [:]
 
     mutating func add(_ values: [String: Reading], at time: Double) {
         for (name, reading) in values where Self.smoothedFields.contains(name) {
             var history = samples[name] ?? []
-            if let last = history.last, time - last.time > Self.freshness || time < last.time { history = [] }
+            if let last = history.last, time - last.time > Self.freshness || time < last.time {
+                history = []
+            }
             if history.last?.time == time { history.removeLast() }
             history.append(Sample(time: time, value: reading.value))
             let cutoff = time - Self.maximumWindow
@@ -25,7 +30,8 @@ struct DisplaySmoother {
     }
     func display(_ raw: Reading, name: String, window: Double, at time: Double) -> Reading {
         guard window > 0, let history = samples[name], let last = history.last,
-              time >= last.time, time - last.time < Self.freshness else { return raw }
+            time >= last.time, time - last.time < Self.freshness
+        else { return raw }
         let start = time - min(window, Self.maximumWindow)
         var integral = 0.0
         var duration = 0.0

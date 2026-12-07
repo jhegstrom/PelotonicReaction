@@ -7,17 +7,27 @@ export const WORKOUT_PALETTE = {
   traces: { hr: '#FF70BC', power: '#E3F5FF' },
   unknown: '#94A3B8',
 };
-const clamp=n=>Math.max(0,Math.min(1,n));
-export function zoneColor(zone,count=7){
-  if(!Number.isFinite(zone)||count<1)return WORKOUT_PALETTE.unknown;
-  const i=Math.max(0,Math.min(count-1,zone-1));
-  const index=count===5?WORKOUT_PALETTE.hrLevels[i]:Math.round(i/Math.max(1,count-1)*(WORKOUT_PALETTE.levels.length-1));
-  return WORKOUT_PALETTE.levels[index]||WORKOUT_PALETTE.unknown;
+const clamp = (n) => Math.max(0, Math.min(1, n));
+export function zoneColor(zone, count = 7) {
+  if (!Number.isFinite(zone) || count < 1) return WORKOUT_PALETTE.unknown;
+  const i = Math.max(0, Math.min(count - 1, zone - 1));
+  const index =
+    count === 5
+      ? WORKOUT_PALETTE.hrLevels[i]
+      : Math.round((i / Math.max(1, count - 1)) * (WORKOUT_PALETTE.levels.length - 1));
+  return WORKOUT_PALETTE.levels[index] || WORKOUT_PALETTE.unknown;
 }
-export function rangePosition(value,key){
-  const range=WORKOUT_PALETTE.ranges[key];
-  return range&&Number.isFinite(value)?clamp((value-range[0])/(range[1]-range[0])):null;
+export function rangePosition(value, key) {
+  const range = WORKOUT_PALETTE.ranges[key];
+  return range && Number.isFinite(value) ? clamp((value - range[0]) / (range[1] - range[0])) : null;
 }
-export function levelColor(position){
-  return position==null?WORKOUT_PALETTE.unknown:WORKOUT_PALETTE.levels[Math.min(WORKOUT_PALETTE.levels.length-1,Math.floor(clamp(position)*WORKOUT_PALETTE.levels.length))];
+export function levelColor(position) {
+  return position == null
+    ? WORKOUT_PALETTE.unknown
+    : WORKOUT_PALETTE.levels[
+        Math.min(
+          WORKOUT_PALETTE.levels.length - 1,
+          Math.floor(clamp(position) * WORKOUT_PALETTE.levels.length),
+        )
+      ];
 }

@@ -1,0 +1,13 @@
+{
+  "printWidth": 100,
+  "tabWidth": 2,
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "endOfLine": "lf",
+  "htmlWhitespaceSensitivity": "strict",
+  "embeddedLanguageFormatting": "off",
+  "plugins": ["prettier-plugin-sh", "@prettier/plugin-xml"],
+  "xmlWhitespaceSensitivity": "preserve",
+  "overrides": [{ "files": ["*.plist", "*.svg"], "options": { "parser": "xml" } }]
+}

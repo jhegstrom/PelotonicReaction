@@ -1,9 +1,6 @@
 {
   "completionMetric": "distance",
-  "tags": [
-    "Spinulator",
-    "Power Zone"
-  ],
+  "tags": ["Spinulator", "Power Zone"],
   "route": {
     "points": [
       {
@@ -39467,9 +39464,7 @@
       "cue": "Find a comfortable rhythm. Gradually add load.",
       "cadence": 85,
       "powerZone": 2,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Climb · 4.0–10.0 km",
@@ -39479,9 +39474,7 @@
       "cue": "Add resistance and keep your pedal stroke smooth.",
       "cadence": 75,
       "powerZone": 3,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Steep climb · 10.0–11.0 km",
@@ -39491,9 +39484,7 @@
       "cue": "Hold a controlled effort. Keep your shoulders relaxed as the trail steepens.",
       "cadence": 65,
       "powerZone": 4,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Climb · 11.0–12.0 km",
@@ -39503,9 +39494,7 @@
       "cue": "Add resistance and keep your pedal stroke smooth.",
       "cadence": 75,
       "powerZone": 3,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Downhill spin · 12.0–14.0 km",
@@ -39515,9 +39504,7 @@
       "cue": "Release resistance. Let your breathing settle and keep your pedals controlled.",
       "cadence": 95,
       "powerZone": 1,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Steady terrain · 14.0–15.0 km",
@@ -39527,9 +39514,7 @@
       "cue": "Find a comfortable rhythm. Keep your effort steady through the changing scenery.",
       "cadence": 85,
       "powerZone": 2,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Climb · 15.0–16.0 km",
@@ -39539,9 +39524,7 @@
       "cue": "Add resistance and keep your pedal stroke smooth.",
       "cadence": 75,
       "powerZone": 3,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Steady terrain · 16.0–17.0 km",
@@ -39551,9 +39534,7 @@
       "cue": "Find a comfortable rhythm. Keep your effort steady through the changing scenery.",
       "cadence": 85,
       "powerZone": 2,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Climb · 17.0–18.0 km",
@@ -39563,9 +39544,7 @@
       "cue": "Last substantial climb. Finish with control.",
       "cadence": 75,
       "powerZone": 3,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Steady terrain · 18.0–19.0 km",
@@ -39575,9 +39554,7 @@
       "cue": "Find a comfortable rhythm. Keep your effort steady through the changing scenery.",
       "cadence": 85,
       "powerZone": 2,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Downhill spin · 19.0–26.0 km",
@@ -39587,9 +39564,7 @@
       "cue": "Release resistance. Let your breathing settle and keep your pedals controlled.",
       "cadence": 95,
       "powerZone": 1,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Steady terrain · 26.0–30.0 km",
@@ -39599,9 +39574,7 @@
       "cue": "Find a comfortable rhythm. Keep your effort steady through the changing scenery.",
       "cadence": 85,
       "powerZone": 2,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     },
     {
       "label": "Downhill spin · 30.0–30.3 km",
@@ -39611,9 +39584,7 @@
       "cue": "Ease down gradually and let your breathing settle.",
       "cadence": 95,
       "powerZone": 1,
-      "primaryTargets": [
-        "watts"
-      ]
+      "primaryTargets": ["watts"]
     }
   ],
   "id": "garmin-route-25091199791"

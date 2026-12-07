@@ -47,13 +47,13 @@ The clock uses elapsed wall time, so delayed browser callbacks don't stretch an 
 
 **Rider · Profile** opens the profile editor only from the workout-selection home screen, outside the timer. The initial profile uses age 64 and the requested estimate `220 − 64 = 156 BPM`. Five zones use 50–60%, 60–70%, 70–80%, 80–90% and 90–100% of that estimate. Integer lower boundaries are rounded up; each upper boundary is one BPM below the next zone, so zones do not overlap:
 
-| Zone | Initial range |
-| --- | --- |
-| 1 · Very light | 78–93 BPM |
-| 2 · Light | 94–109 BPM |
-| 3 · Moderate | 110–124 BPM |
-| 4 · Hard | 125–140 BPM |
-| 5 · Maximum | 141–156 BPM |
+| Zone           | Initial range |
+| -------------- | ------------- |
+| 1 · Very light | 78–93 BPM     |
+| 2 · Light      | 94–109 BPM    |
+| 3 · Moderate   | 110–124 BPM   |
+| 4 · Hard       | 125–140 BPM   |
+| 5 · Maximum    | 141–156 BPM   |
 
 The HR card displays both BPM and profile zone together, without a selector. The saved profile preference determines which reading is larger. Readings outside the configured range show **Below Z1** or **Above Z5**, rather than being clamped to a zone. Missing telemetry displays a dash; stale readings remain visible, marked as last readings.
 
@@ -137,15 +137,15 @@ For an isolated end-to-end preview, run `node scripts/preview-recording.mjs` and
 
 The `workouts/` folder contains the planned intervals from `Grupetto Workouts.xlsx`:
 
-| Workout | Duration | Intervals |
-| --- | ---: | ---: |
-| 5 Minute HR and Power Zone Test | 5 min | 5 |
-| 45 Minute HR Zone 3 | 45 min | 23 |
-| 45-minute Tabata | 45 min | 97 |
-| 90-minute fat burn | 90 min | 17 |
-| Mt Peloton 90 minute climb | 90 min | 23 |
-| 3 by 20-5 at 130 | 85 min | 7 |
-| One-minute sound check | 1 min | 8 expanded |
+| Workout                         | Duration |  Intervals |
+| ------------------------------- | -------: | ---------: |
+| 5 Minute HR and Power Zone Test |    5 min |          5 |
+| 45 Minute HR Zone 3             |   45 min |         23 |
+| 45-minute Tabata                |   45 min |         97 |
+| 90-minute fat burn              |   90 min |         17 |
+| Mt Peloton 90 minute climb      |   90 min |         23 |
+| 3 by 20-5 at 130                |   85 min |          7 |
+| One-minute sound check          |    1 min | 8 expanded |
 
 Conversion preserves the workbook's planned durations and targets, rather than copying recorded average watts into the targets. The three-climb sheet originally contained timing only; its three work blocks now have authored 130 W primary targets, Zone 3 cues (FTP 150 W), cadence 90/85/80 RPM, and suggested resistance 40/41/43. Workbook notes, heart-rate data, and personal ride records are not bundled. Source sheet and row references are retained in JSON.
 
@@ -209,7 +209,6 @@ npm test
 ```
 
 Tests cover interval/repeat validation, exact transitions, missed timer callbacks, pause/resume/seek, converted workout totals, catalog loading, and HTTP file-access boundaries.
-
 
 ## Posture, power zones and primary targets
 
@@ -313,14 +312,14 @@ button to locate it. Logs are in `.data/logs/events.jsonl` under that same root.
 }
 ```
 
-| Level | Included events |
-| --- | --- |
-| `OFF` | No event-file output |
-| `ERROR` | File-write failures, recovery failures, server/recording/queue errors |
-| `WARN` | ERROR plus unexpected disconnections, stale telemetry, session timeouts, upload failures and conflicts |
-| `INFO` | WARN plus connection/reconnection, actual transport attempts, ride start/pause/resume/finalization, upload progress, server start/stop |
-| `DEBUG` | INFO plus FIT checkpoints, segment changes, bridge status/diagnostics, browser connections, upload polling |
-| `FULL` | DEBUG plus successful HTTP request traces and bridge command names; **no raw sensor streams or request bodies** |
+| Level   | Included events                                                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `OFF`   | No event-file output                                                                                                                   |
+| `ERROR` | File-write failures, recovery failures, server/recording/queue errors                                                                  |
+| `WARN`  | ERROR plus unexpected disconnections, stale telemetry, session timeouts, upload failures and conflicts                                 |
+| `INFO`  | WARN plus connection/reconnection, actual transport attempts, ride start/pause/resume/finalization, upload progress, server start/stop |
+| `DEBUG` | INFO plus FIT checkpoints, segment changes, bridge status/diagnostics, browser connections, upload polling                             |
+| `FULL`  | DEBUG plus successful HTTP request traces and bridge command names; **no raw sensor streams or request bodies**                        |
 
 Configuration is checked on the next event, at most once every five seconds; no
 restart is needed to change verbosity. Invalid edits retain the last valid settings
@@ -422,3 +421,40 @@ when the timer is running but the server recorder is paused, and offers Retry
 recording. Refresh the browser after updating the server to load the new request
 handling. This does not prevent the Mac from sleeping; host sleep prevention is a
 separate concern.
+
+### Source formatting and comments
+
+The repository uses Prettier for JavaScript, HTML, CSS, JSON/YAML, Markdown,
+XML/plist/SVG, and shell sources; `swift-format` for Swift; and Black for the
+Python importer. Configuration lives in `.prettierrc.json`, `.swift-format`,
+`.editorconfig`, and `pyproject.toml`. Formatter packages are development-only.
+
+For the full formatter on a Mac with Xcode command-line tools:
+
+```sh
+npm ci
+python3 -m venv .venv-format
+.venv-format/bin/python -m pip install -r requirements-dev.txt
+npm run format
+npm run format:check
+```
+
+For web/configuration files without the Swift or Python toolchains:
+
+```sh
+npm run format:web
+npm run format:web:check
+```
+
+The formatter reads Git-visible files and excludes dependencies, local rider data,
+Python environments, generated installers, and native build directories. The
+Python environment can be overridden with `PELOTONIC_FORMAT_PYTHON`. A missing
+native/Python formatter produces a setup error instead of silently skipping files.
+HTML formatting preserves whitespace-sensitive content; XML preserves existing
+text content. Swift's `ReplaceForEachWithForLoop` style lint is disabled because
+this workflow is for formatting rather than rewriting loop constructs.
+
+Comments describe module responsibilities, data units/contracts, timing and
+recording invariants, retry behavior, and persistence boundaries. Keep them close
+to the decisions they explain and update them when behavior changes; avoid
+restating individual assignments or self-explanatory test assertions.

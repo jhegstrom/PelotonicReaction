@@ -73,7 +73,6 @@ Preview distance holds during the sequence and resumes afterward. Actual ride ti
 
 Preview now has separate Resume/Start and Pause controls. Pause is idempotent: repeated taps cannot resume playback. It removes the playback interval, cancels summit animation frames, and stops any in-flight map transition. Resume explicitly recreates the interval and resumes a frozen panorama. Button labels change only on state transitions, not on every playback tick. Verified unchanged route positions across browser checks during both normal preview and a summit orbit.
 
-
 ## Persistent UI imports
 
 Import workout now saves FIT-derived and JSON workouts in `.data/imported-workouts/` beneath the app’s user-data directory. The catalog combines these with deployed workouts. Imports survive page reloads, browser closure, and app/server restarts; the original FIT bytes are decoded in memory and not retained. Saved JSON includes route GPS/elevation, so it remains private local data and is excluded from Git and packaged app resources. User tags remain browser-profile data; imported JSON cannot establish admin tags, while trusted FIT conversion supplies Spinulator/Power Zone tags. Files are published atomically without overwriting duplicates. Failed saves produce an error rather than a success notice. Previously lost session-only imports need to be imported once again after restarting the updated server.
