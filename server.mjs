@@ -15,6 +15,7 @@ import { StravaService } from './lib/strava-service.mjs';
 import { BikeService } from './lib/bike-service.mjs';
 import { compileWorkout } from './public/workout.js';
 import { importFitWorkout } from './lib/fit-route.mjs';
+import { importXmlWorkout } from './lib/xml-route.mjs';
 import { WorkoutImports } from './lib/workout-imports.mjs';
 import { programKey } from './public/tag-profile.js';
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -169,31 +170,36 @@ export function createAppServer(
           return send(error.status || 400, JSON.stringify({ error: error.message }));
         }
       }
-      if (url.pathname === '/api/workouts/import-fit') {
+      if (['/api/workouts/import-fit', '/api/workouts/import-route'].includes(url.pathname)) {
         if (req.method !== 'POST') return send(405, '{}');
         if (!req.headers.origin || new URL(req.headers.origin).host !== req.headers.host)
           return send(403, '{}');
         if (req.headers['content-type']?.split(';')[0] !== 'application/octet-stream')
-          return send(415, JSON.stringify({ error: 'Choose a FIT recording.' }));
+          return send(415, JSON.stringify({ error: 'Choose a FIT, GPX or TCX route file.' }));
         const limit = 10 * 1024 * 1024;
         if (Number(req.headers['content-length']) > limit) {
           req.resume();
-          return send(413, JSON.stringify({ error: 'Choose a FIT file no larger than 10 MB.' }));
+          return send(413, JSON.stringify({ error: 'Choose a route file no larger than 10 MB.' }));
         }
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
           size += chunk.length;
           if (size > limit)
-            return send(413, JSON.stringify({ error: 'Choose a FIT file no larger than 10 MB.' }));
+            return send(
+              413,
+              JSON.stringify({ error: 'Choose a route file no larger than 10 MB.' }),
+            );
           chunks.push(chunk);
         }
         try {
           // Decode locally, then save only the resulting workout in the user's data directory.
-          const workout = importFitWorkout(
-            Buffer.concat(chunks),
-            url.searchParams.get('name')?.slice(0, 160),
-          );
+          const filename = url.searchParams.get('name')?.slice(0, 160);
+          const importer =
+            /\.(gpx|tcx)$/i.test(filename || '') && url.pathname.endsWith('import-route')
+              ? importXmlWorkout
+              : importFitWorkout;
+          const workout = importer(Buffer.concat(chunks), filename);
           return send(200, JSON.stringify(await saveImport(workout)));
         } catch (error) {
           return send(error.status || 400, JSON.stringify({ error: error.message }));
