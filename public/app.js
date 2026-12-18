@@ -994,26 +994,26 @@ $('import-open').onclick = () => $('import-file').click();
 $('import-file').onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
-  const isFit = /\.fit$/i.test(file.name);
+  const isRoute = /\.(fit|gpx|tcx)$/i.test(file.name);
   $('import-open').disabled = true;
   try {
     let workout, savedFilename;
-    if (isFit) {
-      if (file.size > 10 * 1024 * 1024) throw Error('Choose a FIT file no larger than 10 MB.');
-      $('notice').textContent = 'Importing FIT route…';
+    if (isRoute) {
+      if (file.size > 10 * 1024 * 1024) throw Error('Choose a route file no larger than 10 MB.');
+      $('notice').textContent = 'Importing route…';
       const response = await fetch(
-        '/api/workouts/import-fit?' + new URLSearchParams({ name: file.name }),
+        '/api/workouts/import-route?' + new URLSearchParams({ name: file.name }),
         { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file },
       );
       const result = await response.json();
-      if (!response.ok) throw Error(result.error || 'FIT import failed.');
+      if (!response.ok) throw Error(result.error || 'Route import failed.');
       if (!result.filename)
         throw Error('Restart the app/server to enable saved imports, then import this file again.');
       workout = result.workout;
       savedFilename = result.filename;
     } else {
       if (!/\.json$/i.test(file.name))
-        throw Error('Choose a workout JSON or FIT file. Unzip Garmin exports first.');
+        throw Error('Choose a workout JSON, FIT, GPX or TCX file. Unzip Garmin exports first.');
       if (file.size > 2 * 1024 * 1024) throw Error('Choose a JSON file smaller than 2 MB.');
       workout = JSON.parse(await file.text());
     }
@@ -1023,8 +1023,8 @@ $('import-file').onchange = async (e) => {
       workout,
       workoutItems.map((item) => item.workout),
     );
-    // FIT tags are produced by our converter, not supplied by arbitrary imported JSON.
-    if (isFit) imported.tags = checked.tags;
+    // Route tags are produced by our converter, not supplied by arbitrary imported JSON.
+    if (isRoute) imported.tags = checked.tags;
     else {
       const response = await fetch('/api/workouts/import-json', {
         method: 'POST',
@@ -1039,7 +1039,7 @@ $('import-file').onchange = async (e) => {
     selectedTags = [];
     renderLibrary();
     $('notice').textContent =
-      `Saved ${workout.name} to your local workout library.${isFit ? ' Imported as a distance-based Spinulator workout. Set your FTP/power zones and review the generated targets before riding.' : ''} It will remain available after refreshing or restarting the app.`;
+      `Saved ${workout.name} to your local workout library.${isRoute ? ' Imported as a distance-based Spinulator workout. Set your FTP/power zones and review the generated targets before riding.' : ''} It will remain available after refreshing or restarting the app.`;
   } catch (error) {
     $('notice').textContent = `Could not import workout: ${error.message}`;
   } finally {
